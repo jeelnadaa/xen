@@ -1,0 +1,39 @@
+# Tests on every pull request and on pushes to branches other than main (main is covered by release.yml's build).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/ci.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+          key: ci
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev pkg-config
+      - name: Test
+        run: cargo test --locked --manifest-path app/Cargo.toml
+      - name: Build release
+        run: cargo build --release --locked --manifest-path app/Cargo.toml

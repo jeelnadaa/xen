@@ -1,0 +1,233 @@
+# Builds Xen for Windows, macOS and Linux and publishes a GitHub Release when a push to main is "meaningful"
+# (a feat/fix/perf/refactor/build commit touching app/ or packaging/ since the last tag; see
+# .github/scripts/plan-release.sh). Docs, CI and landing-page changes don't release.
+#
+# Asset names are a contract with the in-app updater (app/src/updater.rs) and the landing page (landing/js/site.js).
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "packaging/**"
+      - ".github/workflows/release.yml"
+      - ".github/scripts/plan-release.sh"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Force a release: auto, patch, minor or major"
+        default: auto
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  MPV_WIN_TAG: "20261111"
+  MPV_WIN_FILE: "mpv-dev-x86_64-20261111-git-bcde6b93cc.7z"
+  NFPM_VERSION: "2.49.0"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        run: bash .github/scripts/plan-release.sh "${{ github.event.inputs.bump || 'auto' }}"
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.release == 'true'
+        with:
+          name: release-notes
+          path: RELEASE_NOTES.md
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x64
+          - os: macos-15
+            target: macos-arm64
+          - os: macos-15-intel
+            target: macos-x64
+          - os: ubuntu-22.04
+            target: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set version
+        shell: bash
+        run: |
+          perl -0pi -e "s/^version = \".*?\"/version = \"$VERSION\"/m" app/Cargo.toml
+          perl -0pi -e "s/(name = \"xen\"
+version = )\".*?\"/\"$VERSION\"/" app/Cargo.lock
+          grep -m1 '^version' app/Cargo.toml
+          grep -A1 'name = "xen"' app/Cargo.lock
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+          key: ${{ matrix.target }}
+          cache-on-failure: true
+
+      # ---------------- Windows ----------------
+      - name: Cache libmpv (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: vendor-cache
+          key: libmpv-${{ env.MPV_WIN_FILE }}
+      - name: Fetch libmpv (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p vendor-cache
+          if [ ! -f "vendor-cache/$MPV_WIN_FILE" ]; then
+            curl -fsSL -o "vendor-cache/$MPV_WIN_FILE" "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/$MPV_WIN_TAG/$MPV_WIN_FILE"
+          fi
+          7z x -y -ompvdev "vendor-cache/$MPV_WIN_FILE" > /dev/null
+          find mpvdev -name 'libmpv-2.dll' -exec cp {} . \;
+          ls -la libmpv-2.dll
+      - name: Build and package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo build --release --locked --manifest-path app/Cargo.toml
+          New-Item -ItemType Directory -Force dist/xen, out | Out-Null
+          Copy-Item app/target/release/xen.exe, libmpv-2.dll, LICENSE dist/xen/
+          Compress-Archive -Path dist/xen/* -DestinationPath "out/Xen-$env:VERSION-windows-x64-portable.zip"
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            if (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") { $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6" }
+            else { choco install innosetup -y --no-progress; $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6" }
+          }
+          iscc /Q "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\dist\xen" "/O$PWD\out" packaging\windows\xen.iss
+          Get-ChildItem out
+
+      # ---------------- macOS ----------------
+      - name: Build and package (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          set -euo pipefail
+          brew install mpv dylibbundler
+          cargo build --release --locked --manifest-path app/Cargo.toml
+          ARCH=${{ matrix.target }}; ARCH=${ARCH#macos-}
+          APP=dist/Xen.app
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources" out
+          cp app/target/release/xen "$APP/Contents/MacOS/xen"
+          sed "s/__VERSION__/$VERSION/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
+          mkdir -p xen.iconset
+          for s in 16 32 128 256; do
+            sips -z $s $s app/assets/icon-256.png --out xen.iconset/icon_${s}x${s}.png > /dev/null
+          done
+          cp app/assets/icon-256.png xen.iconset/icon_128x128@2x.png
+          iconutil -c icns xen.iconset -o "$APP/Contents/Resources/xen.icns"
+          LIB="$(brew --prefix mpv)/lib/libmpv.2.dylib"
+          cp "$LIB" "$APP/Contents/Frameworks/libmpv.2.dylib"
+          chmod u+w "$APP/Contents/Frameworks/libmpv.2.dylib"
+          SEARCH=()
+          for d in "$(brew --prefix)"/opt/*/lib; do SEARCH+=(-s "$d"); done
+          dylibbundler -of -b -cd -x "$APP/Contents/Frameworks/libmpv.2.dylib" -d "$APP/Contents/Frameworks" -p @executable_path/../Frameworks/ -s "$(brew --prefix)/lib" "${SEARCH[@]}" < /dev/null
+          install_name_tool -id @executable_path/../Frameworks/libmpv.2.dylib "$APP/Contents/Frameworks/libmpv.2.dylib"
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" "out/Xen-$VERSION-macos-$ARCH.app.zip"
+          mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Xen $VERSION" -srcfolder dmg -ov -format UDZO "out/Xen-$VERSION-macos-$ARCH.dmg"
+          ls -la out
+
+      # ---------------- Linux ----------------
+      - name: Cache Linux packaging tools
+        if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: vendor-cache
+          key: linux-tools-nfpm-${{ env.NFPM_VERSION }}-linuxdeploy-v1
+      - name: Build and package (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q libmpv-dev libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev pkg-config file libfuse2
+          cargo build --release --locked --manifest-path app/Cargo.toml
+          mkdir -p dist/linux out vendor-cache
+          cp app/target/release/xen dist/linux/xen
+          # tar.gz (uses the system libmpv)
+          D="xen-$VERSION-linux-x86_64"
+          mkdir -p "$D"
+          cp dist/linux/xen LICENSE packaging/linux/xen.desktop "$D/"
+          cp app/assets/icon-256.png "$D/xen.png"
+          tar czf "out/Xen-$VERSION-linux-x86_64.tar.gz" "$D"
+          # AppImage (bundles libmpv and its dependencies)
+          if [ ! -x vendor-cache/linuxdeploy ]; then
+            curl -fsSL -o vendor-cache/linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+            chmod +x vendor-cache/linuxdeploy
+          fi
+          cp app/assets/icon-256.png xen.png
+          MPVLIB=$(ldconfig -p | awk '/libmpv\.so\.[12] /{print $NF; exit}')
+          echo "bundling $MPVLIB"
+          ./vendor-cache/linuxdeploy --appimage-extract-and-run --appdir AppDir -e dist/linux/xen -d packaging/linux/xen.desktop -i xen.png --library "$MPVLIB" --output appimage
+          mv Xen*.AppImage "out/Xen-$VERSION-linux-x86_64.AppImage"
+          # deb + rpm
+          if [ ! -f "vendor-cache/nfpm_${NFPM_VERSION}_amd64.deb" ]; then
+            curl -fsSL -o "vendor-cache/nfpm_${NFPM_VERSION}_amd64.deb" "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_amd64.deb"
+          fi
+          sudo dpkg -i "vendor-cache/nfpm_${NFPM_VERSION}_amd64.deb"
+          VERSION=$VERSION ARCH=amd64 nfpm pkg -p deb -f packaging/linux/nfpm.yaml -t out/
+          VERSION=$VERSION ARCH=amd64 nfpm pkg -p rpm -f packaging/linux/nfpm.yaml -t out/
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xen-${{ matrix.target }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd assets
+          mv RELEASE_NOTES.md ../RELEASE_NOTES.md
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create release
+        run: |
+          gh release create "$TAG" assets/* \
+            --title "Xen ${TAG#v}" \
+            --notes-file RELEASE_NOTES.md \
+            --target "$GITHUB_SHA"
