@@ -224,6 +224,9 @@ pub struct App {
     pub quit_requested: bool,
     pub forced_profile: Option<String>,
     pub restart_after_update: bool,
+    last_source: (i64, i64, i64),
+    applied_up: Option<UpscalePlan>,
+    applied_fg: Option<FgPlan>,
 }
 
 pub struct Launch {
@@ -377,6 +380,9 @@ impl App {
             quit_requested: false,
             forced_profile: None,
             restart_after_update: false,
+            last_source: (0, 0, 0),
+            applied_up: None,
+            applied_fg: None,
         };
         for (k, v) in &launch.overrides {
             if let Err(e) = app.player.set(k, v) {
@@ -561,6 +567,8 @@ impl App {
 
     pub fn refresh_plans(&mut self, quiet: bool) {
         if self.ui.compare_hold {
+            self.applied_up = None;
+            self.applied_fg = None;
             self.player.apply_upscale(&UpscalePlan { scale: "bilinear".into(), cscale: "bilinear".into(), dscale: "bilinear".into(), ..Default::default() });
             let off = FgPlan { tier: Tier::Off, interpolation: false, tscale: "oversample".into(), video_sync: "audio".into(), vf: String::new(), needs_copy: false, target_fps: 0.0, multiplier: 1.0, status: "Compare: processing off".into(), reason: None, script: None };
             let _ = self.player.apply_framegen(&off, &self.fg_script_path, &self.s.video.hwdec);
@@ -572,7 +580,10 @@ impl App {
             let n = up.note.clone().unwrap();
             self.toast_id(ToastKind::Info, "upscale-note", &n, Some(("Modules", "settings-modules")));
         }
-        self.player.apply_upscale(&up);
+        if self.applied_up.as_ref() != Some(&up) {
+            self.player.apply_upscale(&up);
+            self.applied_up = Some(up.clone());
+        }
         self.up = up;
         let _ = std::fs::remove_file(&self.fg_status_path);
         let plan = enhance::plan_framegen(&FgInputs {
@@ -585,6 +596,11 @@ impl App {
             script_path: &self.fg_script_path,
             status_path: &self.fg_status_path,
         });
+        if self.applied_fg.as_ref() == Some(&plan) {
+            self.fg = Some(plan);
+            return;
+        }
+        self.applied_fg = Some(plan.clone());
         if let Err(e) = self.player.apply_framegen(&plan, &self.fg_script_path, &self.s.video.hwdec) {
             self.toast(ToastKind::Bad, &format!("{e}. Falling back to Blend."));
             let mut fb = plan.clone();
@@ -935,7 +951,13 @@ impl App {
                 MpvEvent::FileLoaded => self.on_file_loaded(),
                 MpvEvent::VideoReconfig => {
                     // Source size known now: profiles and "upscale only below display" depend on it.
-                    self.recompute_effective();
+                    // Only react to real source changes: applying filters itself triggers reconfigs.
+                    let st = &self.player.st;
+                    let src = (st.width, st.height, (st.fps * 1000.0) as i64);
+                    if src != self.last_source && st.width > 0 {
+                        self.last_source = src;
+                        self.recompute_effective();
+                    }
                 }
                 MpvEvent::EndFile { reason, error } => {
                     if reason == crate::mpv::END_FILE_ERROR {

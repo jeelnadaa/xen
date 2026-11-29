@@ -38,6 +38,7 @@ const RENDER_PARAM_OPENGL_INIT_PARAMS: c_int = 2;
 const RENDER_PARAM_OPENGL_FBO: c_int = 3;
 const RENDER_PARAM_FLIP_Y: c_int = 4;
 const RENDER_PARAM_ADVANCED_CONTROL: c_int = 10;
+const RENDER_PARAM_BLOCK_FOR_TARGET_TIME: c_int = 12;
 pub const RENDER_UPDATE_FRAME: u64 = 1;
 
 #[repr(C)]
@@ -492,9 +493,12 @@ impl RenderContext {
     pub fn render(&self, fbo: i32, w: i32, h: i32, flip_y: bool) {
         let mut target = OpenGlFbo { fbo, w, h, internal_format: 0 };
         let mut flip: c_int = flip_y as c_int;
+        // Never let mpv block the UI thread waiting for a frame's display time.
+        let mut block: c_int = 0;
         let mut params = [
             RenderParam { kind: RENDER_PARAM_OPENGL_FBO, data: &mut target as *mut _ as *mut c_void },
             RenderParam { kind: RENDER_PARAM_FLIP_Y, data: &mut flip as *mut _ as *mut c_void },
+            RenderParam { kind: RENDER_PARAM_BLOCK_FOR_TARGET_TIME, data: &mut block as *mut _ as *mut c_void },
             RenderParam { kind: RENDER_PARAM_INVALID, data: std::ptr::null_mut() },
         ];
         unsafe { (self.api.rc_render)(self.handle, params.as_mut_ptr()) };

@@ -123,6 +123,7 @@ pub struct Stats {
     pub gpu_name: String,
     pub vo_passes: String,
     pub generated_share: f64,
+    pub render_calls: u64,
     pub csv: Option<std::fs::File>,
 }
 
@@ -386,7 +387,8 @@ impl Player {
     pub fn sample_stats(&mut self) {
         let Some(m) = &self.mpv else { return };
         let s = &mut self.stats;
-        s.source_fps = m.get_f64("estimated-vf-fps").or_else(|| m.get_f64("container-fps")).unwrap_or(0.0);
+        // The container rate is the real source; with a filter active, estimated-vf-fps is the filter output.
+        s.source_fps = m.get_f64("container-fps").filter(|f| *f > 0.0).or_else(|| m.get_f64("estimated-vf-fps")).unwrap_or(0.0);
         s.drops_decoder = m.get_i64("decoder-frame-drop-count").unwrap_or(0);
         s.drops_vo = m.get_i64("frame-drop-count").unwrap_or(0);
         s.delayed = m.get_i64("vo-delayed-frame-count").unwrap_or(0);
@@ -417,6 +419,7 @@ impl Player {
 
     /// Render the current frame into our texture. Call every UI frame while video is visible.
     pub fn render(&mut self, gl: &glow::Context, frame: &mut eframe::Frame, w: i32, h: i32, force: bool) -> Option<egui::TextureId> {
+        self.stats.render_calls += 1;
         let rc = self.rc.as_ref()?;
         let (w, h) = (w.max(16), h.max(16));
         let mut resized = false;

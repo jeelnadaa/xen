@@ -397,13 +397,18 @@ pub fn plan_framegen(i: &FgInputs) -> FgPlan {
     if tier == Tier::Cpu && i.height > 720 && fg.mode == "adaptive" {
         reason.get_or_insert_with(|| format!("CPU interpolation at {}p is slow; expect dropped frames. Try offline mode for a smooth file.", i.height));
     }
-    let target = if fg.mode == "fixed" {
+    let mut target = if fg.mode == "fixed" {
         src * fg.multiplier.clamp(2, 8) as f64
     } else if fg.target_fps > 1.0 {
         fg.target_fps
     } else {
         display
     };
+    if tier == Tier::Cpu && target > 60.0 {
+        // CPU motion interpolation can't sustain high refresh rates; 60 fps is the practical ceiling.
+        target = 60.0_f64.max(src);
+        reason.get_or_insert_with(|| "T3 CPU is capped at 60 fps; use T0-T2 for higher refresh rates.".into());
+    }
     let multiplier = target / src;
     let scd = (fg.scene_change.clamp(0.0, 1.0) * 400.0 + 100.0).round() as u32; // MVTools thSCD1 range
     let (blk, search, pel) = quality_params(&fg.quality, fg.performance_mode);
@@ -733,5 +738,19 @@ mod tests {
             }
         }
         assert_eq!(actions.first(), Some(&StepAction::LowerFlowScale));
+    }
+}
+
+#[cfg(test)]
+mod cpu_cap_tests {
+    use super::*;
+
+    #[test]
+    fn cpu_tier_is_capped_at_60() {
+        let fg = FrameGen { enabled: true, tier: "cpu".into(), ..FrameGen::default() };
+        let caps = Caps { gpu: GpuTier::Mid, gpu_name: String::new(), vapoursynth: false, shader_dir: std::env::temp_dir() };
+        let p = plan_framegen(&FgInputs { fg: &fg, caps: &caps, source_fps: 24.0, display_fps: 165.0, height: 720, on_battery: false, script_path: Path::new("x.vpy"), status_path: Path::new("x.json") });
+        assert_eq!(p.target_fps, 60.0);
+        assert!(p.vf.contains("fps=60.000"));
     }
 }
