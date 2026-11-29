@@ -77,8 +77,7 @@ jobs:
         shell: bash
         run: |
           perl -0pi -e "s/^version = \".*?\"/version = \"$VERSION\"/m" app/Cargo.toml
-          perl -0pi -e "s/(name = \"xen\"
-version = )\".*?\"/\"$VERSION\"/" app/Cargo.lock
+          perl -0pi -e "s/(name = \"xen\"\nversion = )\".*?\"/\${1}\"$VERSION\"/" app/Cargo.lock
           grep -m1 '^version' app/Cargo.toml
           grep -A1 'name = "xen"' app/Cargo.lock
 
