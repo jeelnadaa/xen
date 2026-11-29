@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Xen</string>
+  <key>CFBundleDisplayName</key><string>Xen</string>
+  <key>CFBundleIdentifier</key><string>in.solarquack.xen</string>
+  <key>CFBundleExecutable</key><string>xen</string>
+  <key>CFBundleIconFile</key><string>xen.icns</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+  <key>CFBundleVersion</key><string>__VERSION__</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
+  <key>CFBundleURLTypes</key>
+  <array><dict><key>CFBundleURLName</key><string>Xen party</string><key>CFBundleURLSchemes</key><array><string>xen</string></array></dict></array>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Video</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSItemContentTypes</key><array><string>public.movie</string><string>public.video</string><string>public.audio</string><string>org.matroska.mkv</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>
