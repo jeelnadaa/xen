@@ -137,6 +137,7 @@ fn candidate_names() -> Vec<PathBuf> {
         for f in files {
             names.push(dir.join(f));
             names.push(dir.join("lib").join(f));
+            names.push(dir.join("../lib").join(f));
             #[cfg(target_os = "macos")]
             names.push(dir.join("../Frameworks").join(f));
         }
