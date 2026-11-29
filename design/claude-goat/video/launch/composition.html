@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player · Party Lines</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,200..700&family=Spline+Sans+Mono:wght@500;600&display=block">
+<style>
+/* Film bible: VIDEO.md. Night ink, four person-lines, real UI in depth, custom wordmark, variable kinetic type. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#0B1A1D;color:#F6FAFC;font-family:Satoshi,sans-serif}
+#cam{position:absolute;inset:0;transform-origin:50% 50%;perspective:1800px}
+.layer{position:absolute;inset:0}
+.frame{position:absolute;left:0;top:0;overflow:hidden;border-radius:18px;box-shadow:0 40px 120px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);opacity:0;transform-origin:50% 50%;background:#040B0D;will-change:transform}
+.frame img{position:absolute;left:0;top:0;display:block;transform-origin:0 0}
+.frame .soft{filter:blur(7px) saturate(.75) brightness(.92)}
+#shots{z-index:1}#lines{position:absolute;inset:0;pointer-events:none;z-index:2}#fx{z-index:3}#type{z-index:4}
+.st{position:absolute;font-family:"Mozilla Headline";font-weight:700;line-height:1.02;letter-spacing:-.015em;white-space:nowrap}
+.st .w{display:inline-block;margin-right:.22em;will-change:transform}
+.mono{font-family:"Spline Sans Mono",monospace;font-variant-numeric:tabular-nums}
+.big{position:absolute;font-family:"Mozilla Headline";font-weight:700;line-height:.8;letter-spacing:-.03em}
+.chip{position:absolute;padding:.35em .75em;border-radius:12px;background:rgba(11,26,29,.88);border:1px solid rgba(255,255,255,.14);font-weight:700;white-space:nowrap;backdrop-filter:blur(10px)}
+.av{position:absolute;border-radius:50%;display:grid;place-items:center;color:#111619;font-weight:900}
+.ring{position:absolute;border-radius:50%;border-style:solid;pointer-events:none}
+.wordmark{position:absolute;overflow:visible}
+#grain{position:absolute;inset:-50%;opacity:.05;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+#black{position:absolute;inset:0;background:#0B1A1D;opacity:0;pointer-events:none}
+#black::after{content:"";position:absolute;left:10%;right:10%;top:50%;height:3px;background:#F6FAFC;opacity:.85;border-radius:3px}
+#glow{position:absolute;inset:-20%;pointer-events:none;z-index:0}
+#wipe{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+#wipe i{position:absolute;top:-10%;bottom:-10%;width:34%;transform:skewX(-14deg)}
+</style>
+</head>
+<body>
+<div id="stage"><div id="glow"></div><div id="cam"><div class="layer" id="shots"></div><canvas id="lines"></canvas><div class="layer" id="fx"></div><div class="layer" id="type"></div></div><div id="wipe"><i></i><i></i><i></i><i></i></div><div id="black"></div><div id="grain"></div></div>
+<script src="lettering.js"></script>
+<script>
+/* ============================================================ engine */
+const Q = new URLSearchParams(location.search), W = +Q.get('w') || 1920, H = +Q.get('h') || 1080;
+const SHAPE = H > W ? 'portrait' : H === W ? 'square' : 'landscape';
+const stage = document.getElementById('stage'), cam = document.getElementById('cam');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const U = Math.min(W, H) / 1080, VW = W / U, VH = H / U;          // design units
+let TL;
+const $ = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, s, d) => clamp((t - s) / d);
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = x => 1 - Math.pow(1 - clamp(x), 4);
+const eIn = x => Math.pow(clamp(x), 3);
+const eIO = x => { x = clamp(x); return x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2; };
+const spring = (dt, f = 2.4, z = .42) => dt <= 0 ? 0 : 1 - Math.exp(-z * f * 2 * Math.PI * dt) * Math.cos(f * Math.sqrt(1 - z * z) * 2 * Math.PI * dt);
+/* gravity drop with bounces: returns height above floor (design units) */
+function drop(t, at, h = 600, g = 5200, e = .42) { let dt = t - at; if (dt < 0) return h; let v = 0, y = h, tt = Math.sqrt(2 * h / g); if (dt < tt) return h - .5 * g * dt * dt; dt -= tt; v = g * tt * e; while (v > 40) { const up = 2 * v / g; if (dt < up) return v * dt - .5 * g * dt * dt; dt -= up; v *= e; } return 0; }
+const px = v => v * U + 'px';
+const TX = (el, o) => { el.style.transform = `translate(${(o.x || 0) * U}px,${(o.y || 0) * U}px) ${o.r ? `rotate(${o.r}deg)` : ''} scale(${o.s ?? 1})`; if (o.o !== undefined) el.style.opacity = o.o; };
+const L = { landscape: { stX: 120, stY: 830, stSize: 104, wmW: 1180, wmY: 330 }, portrait: { stX: 80, stY: 1360, stSize: 96, wmW: 900, wmY: 640 }, square: { stX: 80, stY: 830, stSize: 84, wmW: 880, wmY: 300 } }[SHAPE];
+const PERSON = ['#4FD1C5', '#ED8063', '#C7B6FF', '#F3D36B'];
+const WM_C = (200 + PLAYER_WORDMARK.total / 2) / (PLAYER_WORDMARK.total + 220);   /* glyph centre as a fraction of the wordmark box */
+/* product scenes: frame on the right + type on the left (16:9); frame on top + type below (9:16, 1:1) */
+const LAY = { landscape: { fcx: 1255, fcy: 520, fw: 1180, stX: 110, stY: 330, stSize: 92, chX: 110, chY: 700 },
+              portrait:  { fcx: 540, fcy: 640, fw: 1000, stX: 80, stY: 1100, stSize: 92, chX: 80, chY: 1420 },
+              square:    { fcx: 540, fcy: 330, fw: 960, stX: 80, stY: 700, stSize: 70, chX: 80, chY: 960 } }[SHAPE];
+
+/* ---------- UI frames (real captures) ---------- */
+const shots = {};
+function frameEl(name) {
+  if (shots[name]) return shots[name];
+  const el = $(`<div class="frame"><img src="ui/${name}.png" alt=""><img class="soft" src="ui/${name}.png" alt="" style="display:none"></div>`);
+  document.getElementById('shots').append(el); shots[name] = el; return el;
+}
+/* show a capture: centre (cx,cy), width w (design units), zoom into focus (fx,fy fractions of the capture), 3D tilt */
+function frame(name, o) {
+  const el = frameEl(name), w = o.w * U, h = (o.h || o.w * 9 / 16) * U, z = o.zoom || 1;
+  el.style.width = w + 'px'; el.style.height = h + 'px';
+  const iw = w * z * (o.h ? (o.w * 9 / 16) / o.h > 1 ? 1 : o.h / (o.w * 9 / 16) : 1), ih = iw * 9 / 16;
+  const fx = o.fx ?? .5, fy = o.fy ?? .5;
+  const ox = clamp(w / 2 - fx * iw, w - iw, 0), oy = clamp(h / 2 - fy * ih, h - ih, 0);
+  el.querySelectorAll('img').forEach(i => { i.style.width = iw + 'px'; i.style.height = ih + 'px'; i.style.left = ox + 'px'; i.style.top = oy + 'px'; });
+  el.style.transform = `translate(${o.cx * U - w / 2}px,${o.cy * U - h / 2}px) rotateX(${o.rx || 0}deg) rotateY(${o.ry || 0}deg) rotateZ(${o.rz || 0}deg) scale(${o.s ?? 1})`;
+  el.style.opacity = o.o ?? 1; el.style.zIndex = o.zi || 1;
+  const soft = el.querySelector('.soft');
+  if (o.split != null) { soft.style.display = 'block'; soft.style.clipPath = `inset(0 ${100 - o.split * 100}% 0 0)`; } else soft.style.display = 'none';
+  return { w, h, ox, oy, iw, ih };
+}
+function hideFrames(except = []) { Object.entries(shots).forEach(([k, el]) => { if (!except.includes(k)) el.style.opacity = 0; }); }
+
+/* ---------- kinetic statements (variable width + springs) ---------- */
+const typeLayer = document.getElementById('type');
+const stEl = $(`<div class="st" data-overlap-ok></div>`); typeLayer.append(stEl);
+let stText = '';
+function statement(t, cue, o = {}) {
+  if (!cue) { stEl.style.opacity = 0; return; }
+  if (stText !== cue.t) { stText = cue.t; stEl.innerHTML = cue.t.split('\n').map(line => `<div>${line.split(' ').map(w => `<span class="w">${w}</span>`).join('')}</div>`).join(''); }
+  stEl.style.opacity = 1; stEl.style.fontSize = px(o.size || L.stSize);
+  stEl.style.left = px(o.x ?? L.stX); stEl.style.top = px(o.y ?? L.stY); stEl.style.color = o.color || '#F6FAFC';
+  stEl.style.textAlign = o.align || 'left'; if (o.align === 'center') { stEl.style.left = '0'; stEl.style.right = '0'; } else stEl.style.right = 'auto';
+  const words = stEl.querySelectorAll('.w');
+  words.forEach((w, i) => {
+    const k = spring(t - cue.s - i * .07, 2.6, .5), out = eIn(P(t, cue.e - .22, .22));
+    const wd = lerp(75, 100, eOut(P(t, cue.s + i * .07, .45)));           // letters stretch open as they land
+    w.style.fontVariationSettings = `"wdth" ${wd}`;
+    w.style.transform = `translate(${(1 - k) * -40 * U}px,${(1 - k) * 90 * U - out * 60 * U}px) skewX(${(1 - k) * -8}deg)`;
+    w.style.opacity = clamp(k * 2) * (1 - out);
+    w.style.color = i === words.length - 1 && o.accentLast ? (o.accent || '#4FD1C5') : '';
+  });
+}
+
+/* ---------- the four person-lines (signature) ---------- */
+const lc = document.getElementById('lines'); lc.width = W; lc.height = H; const g = lc.getContext('2d');
+/* path: array of [x,y] design points; draw from tail to head fraction with a bright head */
+function line(pts, from, to, color, width = 10, glow = 18) {
+  if (to <= from) return;
+  const seg = [], N = 80;
+  for (let i = 0; i <= N; i++) seg.push(catmull(pts, i / N));
+  const a = Math.floor(from * N), b = Math.ceil(to * N);
+  g.save(); g.strokeStyle = color; g.lineWidth = width * U; g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = color; g.shadowBlur = glow * U;
+  g.beginPath(); for (let i = a; i <= b; i++) { const [x, y] = seg[Math.min(N, i)]; i === a ? g.moveTo(x * U, y * U) : g.lineTo(x * U, y * U); } g.stroke();
+  const [hx, hy] = seg[Math.min(N, b)]; g.fillStyle = color; g.beginPath(); g.arc(hx * U, hy * U, width * 1.1 * U, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+function catmull(p, k) {
+  const n = p.length - 1, f = k * n, i = Math.min(n - 1, Math.floor(f)), u = f - i;
+  const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(n, i + 2)];
+  const c = (a, b, c2, d) => .5 * ((2 * b) + (-a + c2) * u + (2 * a - 5 * b + 4 * c2 - d) * u * u + (-a + 3 * b - 3 * c2 + d) * u * u * u);
+  return [c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])];
+}
+/* wavy lane path across the screen at height y (offset per person) */
+const lane = (y, i, x0 = -80, x1 = VW + 80, amp = 70, ph = 0) => Array.from({ length: 7 }, (_, j) => [lerp(x0, x1, j / 6), y + i * 26 * (SHAPE === 'portrait' ? 1.4 : 1) + Math.sin(j * 1.3 + ph + i * .5) * amp]);
+
+/* ---------- elements ---------- */
+const fx = document.getElementById('fx');
+const n24 = $(`<div class="big" data-crop style="color:#2E3B3E">24</div>`), n60 = $(`<div class="big" data-crop data-overlap-ok style="color:#4FD1C5">60</div>`);
+const ghosts = Array.from({ length: 5 }, () => $(`<div class="big" data-crop data-overlap-ok style="color:#F6FAFC">60</div>`));
+const fpsTxt = $(`<div class="mono" style="position:absolute;font-weight:600"></div>`);
+[n24, ...ghosts, n60, fpsTxt].forEach(e => fx.append(e));
+const wm = $(`<div style="position:absolute"></div>`); wm.innerHTML = PLAYER_WORDMARK.svg({ width: 24 }); fx.append(wm);
+const wmSvg = wm.querySelector('svg'); const glyphs = [...wmSvg.querySelectorAll('.glyph')];
+const tri = wmSvg.querySelector('.tri'), dot = wmSvg.querySelector('.dot');
+wmSvg.querySelectorAll('.ln').forEach(p => { p.style.strokeDasharray = '1 1'; });
+const chip = $(`<div class="chip"></div>`); fx.append(chip);
+const chip2 = $(`<div class="chip mono"></div>`); fx.append(chip2);
+const avs = PERSON.map((c, i) => $(`<div class="av" data-small data-overlap-ok style="background:${c}">${'RMJY'[i]}</div>`)); avs.forEach(a => fx.append(a));
+const rings = Array.from({ length: 4 }, (_, i) => $(`<div class="ring" style="border-color:${PERSON[i]}"></div>`)); rings.forEach(r => fx.append(r));
+const emo = ['😂', '😮', '🔥', '❤️', '👏', '😭'].map(e => $(`<div data-crop data-overlap-ok style="position:absolute;line-height:1">${e}</div>`)); emo.forEach(e => fx.append(e));
+const subLine = $(`<div data-overlap-ok style="position:absolute;font-weight:800;white-space:nowrap;text-shadow:0 2px 10px #000"><div class="jp" style="font-weight:600;opacity:.85" lang="ja">じゃあ誰が灯りを守ってるの？</div><div>Then who keeps the light?</div></div>`); fx.append(subLine);
+const track = $(`<div style="position:absolute;height:4px;border-radius:4px;background:rgba(255,255,255,.25)"></div>`); fx.append(track);
+const bar = $(`<div style="position:absolute;height:14px;border-radius:8px;background:#C7B6FF"></div>`); fx.append(bar);
+const marks = ['A', 'B'].map((k, i) => $(`<div class="av mono" style="background:${i ? '#ED8063' : '#4FD1C5'}">${k}</div>`)); marks.forEach(m => fx.append(m));
+const divider = $(`<div style="position:absolute;top:0;bottom:0;width:4px;background:#F6FAFC;box-shadow:0 0 20px rgba(0,0,0,.6)"></div>`); fx.append(divider);
+const pill = $(`<div class="chip"></div>`); fx.append(pill);
+const sub = $(`<div class="mono" style="position:absolute;color:#A2B6BA;white-space:nowrap;text-align:center;left:0;right:0"></div>`); fx.append(sub);
+const xen = $(`<img src="xen-mark.svg" alt="" style="position:absolute">`); fx.append(xen);
+const ALL = [n24, n60, fpsTxt, wm, chip, chip2, ...ghosts, ...avs, ...rings, ...emo, subLine, track, bar, ...marks, divider, pill, sub, xen];
+
+/* ============================================================ render(t) */
+function render(t) {
+  const E = TL.events, cut = TL.scenes, idx = cut.findLastIndex(s => t >= s);
+  ALL.forEach(e => e.style.opacity = 0); hideFrames(); g.clearRect(0, 0, W, H);
+  // one continuous breath for the whole film + a kick on every beat (0.5 s)
+  const beatK = Math.exp(-((t % .5)) * 9) * (t > 1.5 && t < 30.4 ? 1 : 0);
+  cam.style.transform = `translate(${Math.sin(t * .37) * 14 * U}px,${Math.cos(t * .29) * 10 * U}px) rotate(${Math.sin(t * .21) * .4}deg) scale(${1 + beatK * .028})`;
+  // colour script: a large light drifts through the frame in each act's colour
+  const ACT = [[200, 20], [190, 35], [175, 40], [180, 45], [270, 35], [15, 40], [190, 45], [190, 25]][Math.max(0, idx)];
+  const gx = 50 + Math.sin(t * .9) * 38, gy = 50 + Math.cos(t * .7) * 30;
+  document.getElementById('glow').style.background = `radial-gradient(circle at ${gx}% ${gy}%, hsla(${ACT[0]},70%,${ACT[1]}%,.55), transparent 55%), radial-gradient(circle at ${100 - gx}% ${100 - gy}%, hsla(${ACT[0] + 140},60%,30%,.35), transparent 50%)`;
+  // transition family: four person-colour bands sweep across at every cut (the climax cut is the silence)
+  const wipeEls = document.querySelectorAll('#wipe i');
+  const near = cut.slice(1, -1).find(c => t > c - .3 && t < c + .3);
+  wipeEls.forEach((b, i) => {
+    if (near == null) { b.style.opacity = 0; return; }
+    const k = (t - (near - .3) - i * .04) / .55;
+    b.style.opacity = 1; b.style.background = PERSON[i];
+    b.style.left = (lerp(-45, 115, clamp(k)) + i * 3) + '%';
+  });
+  document.getElementById('black').style.opacity = t >= E.black && t < E.final ? 1 : 0;   /* the silence: ink and one line, not black */
+  const cue = TL.cues.find(c => t >= c.s && t < c.e);
+  const C = { x: VW / 2, y: VH / 2 };
+
+  /* ---------- ACT 1 · 0–4 · 24 → 60 (frame-rate hook) ---------- */
+  if (idx === 0) {
+    const sz = SHAPE === 'landscape' ? 560 : 480;
+    n24.style.fontSize = n60.style.fontSize = px(sz); ghosts.forEach(gh => gh.style.fontSize = px(sz));
+    // 24: drops in and slides, stuttering at 12 fps (choppy on purpose)
+    const ts = Math.floor(t * 12) / 12;
+    const y24 = -drop(ts, 0, 420), x24 = SHAPE === 'landscape' ? 120 - eIO(P(ts, E.slide, .5)) * 60 : 80;
+    const y0 = SHAPE === 'portrait' ? 420 : 160;
+    TX(n24, { x: x24, y: y0 + y24 + (SHAPE === 'portrait' ? 0 : 0), o: 1 });
+    n24.style.left = '0'; n24.style.top = '0';
+    // 60: arrives buttery with onion-skin ghost frames (generated frames made visible)
+    const x60 = SHAPE === 'landscape' ? 760 : 80, y60 = SHAPE === 'landscape' ? y0 : y0 + 560;
+    const at = E.sixty, k = spring(t - at, 2.2, .55);
+    ghosts.forEach((gh, i) => { const kk = spring(t - at - (i + 1) * .045, 2.2, .55); TX(gh, { x: x60 + (1 - kk) * 900, y: y60, o: t > at ? .1 + i * .05 : 0 }); });
+    TX(n60, { x: x60 + (1 - k) * 900, y: y60, o: t > at ? 1 : 0 });
+    n60.style.fontVariationSettings = `"wdth" ${lerp(75, 100, clamp(k))}`;
+    fpsTxt.style.fontSize = px(54);
+    const f = t < at ? 23.976 : lerp(23.976, 59.94, eOut(P(t, at, .8)));
+    fpsTxt.textContent = `${f.toFixed(2)} fps`;
+    TX(fpsTxt, { x: SHAPE === 'landscape' ? 130 : 80, y: SHAPE === 'landscape' ? 820 : 1400, o: clamp(t * 4) });
+    fpsTxt.style.color = t > at ? '#4FD1C5' : '#A2B6BA';
+    // the 60's strokes become the four lines (match cut)
+    if (t > E.lines) { const kk = eOut(P(t, E.lines, 1.1)); PERSON.forEach((c, i) => line(lane((y60 + sz * .45), i, x60 + sz * .5, VW + 100, 40, i), 0, kk, c)); }
+    statement(t, null);
+  }
+
+  /* ---------- ACT 2 · 4–9 · name + promise ---------- */
+  if (idx === 1) {
+    const wmW = L.wmW, wmX = VW / 2 - WM_C * wmW, wmY = L.wmY;
+    // lines race in and converge on the wordmark baseline
+    const conv = eIO(P(t, E.converge, .8));
+    PERSON.forEach((c, i) => {
+      const from = lane(VH * .5, i, -100, VW + 100, 90 * (1 - conv), t * 2);
+      const pts = from.map(([x, y]) => [x, lerp(y, wmY + 220 + i * 6, conv)]);
+      line(pts, eIn(P(t, E.draw, 1.2)), 1, c, 8);
+    });
+    wm.style.left = px(wmX); wm.style.top = px(wmY); wm.style.width = px(wmW);
+    const push = eIn(P(t, E.tail, .6));
+    TX(wm, { s: 1 + push * 2.6, o: 1 - push * .9 });
+    wm.style.transformOrigin = '60% 70%';
+    glyphs.forEach((gl, i) => {
+      const k = P(t, E.draw + i * .16, .5), sp = spring(t - E.draw - i * .16, 2.6, .45);
+      gl.querySelectorAll('.ln').forEach(p => p.style.strokeDashoffset = 1 - eOut(k));
+      gl.setAttribute('transform', gl.getAttribute('transform').replace(/ scale\([^)]*\)/, '') + ` scale(1 ${.7 + .3 * sp})`);
+    });
+    tri.style.transformOrigin = '59px 56px'; tri.style.transformBox = 'view-box';
+    const tk = spring(t - (E.draw + .9), 3, .4); tri.setAttribute('opacity', clamp(tk * 2)); tri.style.transform = `scale(${tk})`;
+    const dy = drop(t, E.dot, 260); dot.setAttribute('transform', `translate(0 ${-dy})`); dot.setAttribute('opacity', t >= E.dot ? 1 : 0);
+    statement(t, cue && cue.s >= 6.9 ? cue : null, { align: 'center', y: wmY + (SHAPE === 'portrait' ? 380 : 350), size: SHAPE === 'landscape' ? 96 : SHAPE === 'portrait' ? 70 : 84, accentLast: true });
+  }
+
+  /* ---------- ACT 3a · 9–13 · resume (real player) ---------- */
+  if (idx === 2) {
+    const k = spring(t - E.app, 1.8, .6);
+    const w = LAY.fw;
+    if (t < E.hover) {
+      frame('player', { cx: LAY.fcx, cy: LAY.fcy, w, ry: (1 - k) * -28, rx: (1 - k) * 10, s: .7 + .3 * k, o: clamp(k * 2) });
+      chip.style.fontSize = px(36); chip.textContent = '⏵ Resuming at 16:42';
+      TX(chip, { x: LAY.chX, y: LAY.chY, o: spring(t - E.resume, 3, .5) });
+      chip.style.left = '0'; chip.style.top = '0';
+      const sy = LAY.fcy + w * 9 / 32 - 40;   /* the real seek bar sits at the bottom of the capture */
+      PERSON.forEach((c, i) => line([[-80, sy + 160 + i * 16], [LAY.fcx - w / 2 - 60, sy + 40 + i * 6], [LAY.fcx - w * .2, sy]], 0, eOut(P(t, E.app + .3, .9)), c, 6, 10));
+    } else {
+      const z = spring(t - E.hover, 2, .6);
+      frame('seekhover', { cx: LAY.fcx, cy: LAY.fcy, w, zoom: 1 + z * 1.4, fx: .19, fy: .8, o: 1 });
+      chip.style.fontSize = px(34); chip.textContent = 'Next: S01E06 · found 11 episodes';
+      TX(chip, { x: LAY.chX, y: LAY.chY, o: spring(t - E.hover - .4, 3, .5) });
+    }
+    statement(t, cue && cue.s >= 9 && cue.s < 13 ? cue : null, { x: LAY.stX, y: LAY.stY, size: LAY.stSize });
+  }
+
+  /* ---------- ACT 3b · 13–17 · picture: smoother + sharper ---------- */
+  if (idx === 3) {
+    if (t < E.split) {
+      const z = spring(t - E.fps, 1.8, .6);
+      frame('fps', { cx: LAY.fcx, cy: LAY.fcy, w: LAY.fw, zoom: 1 + z * .9, fx: .8, fy: .2, ry: SHAPE === 'landscape' ? -12 : 0, o: clamp(z * 2) });
+      // big counter with ghost frames
+      const f = lerp(23.976, 59.94, eOut(P(t, E.smoother, 1)));
+      fpsTxt.style.fontSize = px(SHAPE === 'landscape' ? 150 : 120); fpsTxt.textContent = f.toFixed(2);
+      TX(fpsTxt, { x: LAY.stX, y: SHAPE === 'landscape' ? 160 : LAY.stY - 40, o: 1 }); fpsTxt.style.color = '#4FD1C5';
+      chip2.style.fontSize = px(30); chip2.textContent = 'fps · frame generation T1';
+      TX(chip2, { x: LAY.chX, y: LAY.chY, o: spring(t - E.smoother - .2, 3, .5) });
+      statement(t, cue && cue.s >= 13.4 && cue.s < 15 ? cue : null, { x: LAY.stX, y: SHAPE === 'landscape' ? 380 : LAY.stY + 150, size: SHAPE === 'square' ? 96 : 130 });
+    } else {
+      const sp = .5 + .3 * Math.sin((t - E.split) * 2.4);
+      const w = LAY.fw, cy = LAY.fcy;
+      frame('player', { cx: LAY.fcx, cy, w, zoom: 1.6, fx: .42, fy: .45, split: sp, o: 1 });
+      const left = (LAY.fcx - w / 2) + w * sp;
+      divider.style.top = '0'; divider.style.bottom = 'auto'; divider.style.height = px(w * 9 / 16);
+      TX(divider, { x: left, y: cy - w * 9 / 32, o: 1 });
+      chip.style.fontSize = px(28); chip.textContent = 'Original'; TX(chip, { x: LAY.fcx - w / 2 + 24, y: cy - w * 9 / 32 + 24, o: 1 });
+      chip2.style.fontSize = px(28); chip2.textContent = 'FSRCNNX ×2'; TX(chip2, { x: LAY.fcx + w / 2 - 230, y: cy - w * 9 / 32 + 24, o: 1 });
+      statement(t, cue && cue.s >= 15.4 && cue.s < 17 ? cue : null, { x: LAY.stX, y: LAY.stY, size: SHAPE === 'landscape' ? 72 : LAY.stSize, accentLast: true });
+    }
+  }
+
+  /* ---------- ACT 3c · 17–21 · subtitles that fit (liquid beat) ---------- */
+  if (idx === 4) {
+    const k = spring(t - E.sync, 1.8, .6);
+    frame('sync', { cx: SHAPE === 'landscape' ? 1430 : LAY.fcx, cy: SHAPE === 'landscape' ? 520 : (SHAPE === 'portrait' ? 420 : 260), w: SHAPE === 'landscape' ? 860 : (SHAPE === 'portrait' ? 1000 : 960), h: SHAPE === 'landscape' ? 760 : (SHAPE === 'portrait' ? 620 : 420), zoom: SHAPE === 'landscape' ? 2.1 : 2.3, fx: .87, fy: .32, ry: SHAPE === 'landscape' ? -14 : 0, o: clamp(k * 2), s: .9 + .1 * k });
+    // timeline: the subtitle starts late, two voice marks drop in, and it flows into place
+    const tx0 = LAY.stX, tw = SHAPE === 'landscape' ? 760 : VW - 160, ty = SHAPE === 'landscape' ? 760 : (SHAPE === 'portrait' ? 1390 : 950);
+    track.style.width = px(tw); TX(track, { x: tx0, y: ty, o: 1 });
+    const fixK = eIO(P(t, E.markB + .2, .9));
+    const lateX = tx0 + tw * .52, rightX = tx0 + tw * .18;
+    const bx = lerp(lateX, rightX, fixK), bw = lerp(tw * .42, tw * .32, fixK);
+    bar.style.width = px(bw); TX(bar, { x: bx, y: ty - 5, o: 1 });
+    bar.style.borderRadius = px(8 + 10 * Math.sin(fixK * Math.PI));            // liquid squash while it flows
+    marks.forEach((m, i) => { const at = i ? E.markB : E.markA; m.style.width = m.style.height = px(56); m.style.fontSize = px(26); TX(m, { x: (i ? rightX + bw * .9 : rightX) - 28, y: ty - 90 - drop(t, at, 150), o: t >= at - .25 ? 1 : 0 }); });
+    subLine.style.fontSize = px(SHAPE === 'landscape' ? 52 : 40); subLine.querySelector('.jp').style.fontSize = px(SHAPE === 'landscape' ? 34 : 28);
+    TX(subLine, { x: SHAPE === 'landscape' ? bx : Math.min(bx, VW - 760), y: ty - (SHAPE === 'square' ? 200 : 230), o: 1 }); subLine.style.color = fixK > .98 ? '#F6FAFC' : '#C9D0D4';
+    chip2.style.fontSize = px(28); chip2.textContent = fixK > .5 ? 'new = 0.95904 × old − 2.30 s' : 'late by 2.30 s · drifting';
+    TX(chip2, { x: tx0, y: ty + 40, o: 1 }); chip2.style.color = fixK > .5 ? '#6EDC9A' : '#F3C969';
+    statement(t, cue && cue.s >= 17 && cue.s < 21 ? cue : null, { x: tx0, y: SHAPE === 'landscape' ? 150 : (SHAPE === 'portrait' ? 790 : 480), size: SHAPE === 'square' ? 52 : (SHAPE === 'portrait' ? 76 : 84) });
+    PERSON.slice(2, 4).forEach((c, i) => line(lane(ty + 180, i, -80, VW + 80, 30, t), 0, eOut(P(t, E.sync, 1.2)), c, 6, 10));
+  }
+
+  /* ---------- ACT 3d · 21–27 · Xen: four lines become four people ---------- */
+  if (idx === 5) {
+    const k = spring(t - E.party, 1.6, .6);
+    const w = LAY.fw;
+    const fy0 = LAY.fcy;
+    const shot = t < E.wait ? 'party' : 'wait';
+    frame(shot, { cx: LAY.fcx, cy: fy0, w, zoom: shot === 'wait' ? 1.5 : 1, fx: .4, fy: .5, rx: (1 - k) * 18, ry: (1 - k) * 10, s: .85 + .15 * k, o: clamp(k * 2) });
+    // avatars land at the end of their lines, with a ring shockwave on each landing
+    const ay = SHAPE === 'landscape' ? 820 : (SHAPE === 'portrait' ? 1030 : 600), ax0 = SHAPE === 'landscape' ? 150 : C.x - 180;
+    avs.forEach((a, i) => {
+      const at = E.joins[i], x = ax0 + i * 120;
+      a.style.width = a.style.height = px(96); a.style.fontSize = px(40);
+      const s = spring(t - at, 2.8, .4);
+      TX(a, { x: x - 48, y: ay - 48, s: .3 + .7 * s, o: t >= at - .05 ? 1 : 0 });
+      line([[-80, ay + 300 + i * 30], [x - 400, ay + 120 + i * 10], [x, ay]], 0, eOut(P(t, at - .5, .5)), PERSON[i], 8);
+      const r = rings[i], rk = P(t, at, .7); r.style.borderWidth = px(6 * (1 - rk)); const R = 48 + rk * 110;
+      r.style.width = r.style.height = px(2 * R); TX(r, { x: x - R, y: ay - R, o: t >= at ? 1 - rk : 0 });
+    });
+    // reactions: bubbles thrown up with gravity
+    emo.forEach((e, i) => { const at = E.react + i * .14; if (t < at) return; const dt = t - at; e.style.fontSize = px(84);
+      const x = (SHAPE === 'landscape' ? 1300 : 300) + i * 90 + dt * (i % 2 ? 60 : -40), y = (SHAPE === 'landscape' ? 880 : LAY.fcy + 300) - (1100 * dt - 900 * dt * dt);
+      TX(e, { x, y, r: dt * (i % 2 ? 40 : -40), o: clamp(1 - (dt - .9) * 2) }); });
+    // sync pill: waiting → in sync
+    pill.style.fontSize = px(34);
+    const ok = t >= E.synced; pill.innerHTML = ok ? '<span style="color:#6EDC9A">●</span> 4 watching · In sync · ±18 ms' : '<span style="color:#F3C969">◆</span> Waiting for Jun…';
+    TX(pill, { x: SHAPE === 'landscape' ? 110 : C.x - 260, y: ay + 90, o: t >= E.wait ? spring(t - E.wait, 3, .5) : 0, s: ok ? 1 + .06 * Math.exp(-(t - E.synced) * 6) : 1 });
+    statement(t, cue && cue.s >= 21 && cue.s < 27 ? cue : null, { x: LAY.stX, y: SHAPE === 'landscape' ? 260 : (SHAPE === 'portrait' ? 1210 : 760), size: SHAPE === 'portrait' ? 80 : LAY.stSize });
+  }
+
+  /* ---------- ACT 3e · 27–30.5 · montage on the beat ---------- */
+  if (idx === 6) {
+    const list = [['palette', 'Command palette', .5, .32], ['themes', '4 themes · light + dark', .55, .5], ['keys', 'Every key rebindable', .55, .45], ['playlist', 'Series playlist', .86, .4], ['framegen', 'Frame generation · T0–T3', .55, .4], ['invite', 'Invite with a code', .5, .5], ['reach', 'No server needed', .5, .5]];
+    const i = Math.min(list.length - 1, Math.floor((t - E.montage) / .5)), lt = t - E.montage - i * .5;
+    const [name, label, fxp, fyp] = list[i];
+    const z = spring(lt, 3, .55);
+    frame(name, { cx: C.x, cy: SHAPE === 'portrait' ? 700 : (SHAPE === 'square' ? 420 : 560), w: SHAPE === 'landscape' ? 1500 : 1040, zoom: (SHAPE === 'landscape' ? 1.25 : 1.9) - .15 * z, fx: fxp, fy: fyp, o: 1, s: 1.04 - .04 * z });
+    chip.style.fontSize = px(40); chip.textContent = label; TX(chip, { x: SHAPE === 'landscape' ? 110 : 80, y: SHAPE === 'landscape' ? 940 : (SHAPE === 'portrait' ? 1260 : 900), o: clamp(lt * 8) });
+    // line wipe at every cut
+    PERSON.forEach((c, j) => line(lane(VH * .15 + j * 30, j, -80, VW + 80, 50, i), Math.max(0, eIn(P(lt, .25, .25))), eOut(P(lt, 0, .2)), c, 8));
+    statement(t, null);
+  }
+
+  /* ---------- ACT 4 · 30.5–35 · silence, then the lines draw the name ---------- */
+  if (idx === 7 && t >= E.final) {
+    const wmW = L.wmW, wmX = VW / 2 - WM_C * wmW, wmY = SHAPE === 'portrait' ? 620 : 280;
+    const conv = eIO(P(t, E.final, .7));
+    PERSON.forEach((c, i) => line(lane(VH * .5 + 100, i, -100, VW + 100, 120 * (1 - conv), i).map(([x, y]) => [x, lerp(y, wmY + 220 + i * 6, conv)]), eIn(P(t, E.final + .6, .8)), 1, c, 8));
+    wm.style.left = px(wmX); wm.style.top = px(wmY); wm.style.width = px(wmW); TX(wm, { s: 1, o: 1 });
+    glyphs.forEach((gl, i) => { const k = P(t, E.final + .3 + i * .08, .35); gl.querySelectorAll('.ln').forEach(p => p.style.strokeDashoffset = 1 - eOut(k)); gl.setAttribute('transform', gl.getAttribute('transform').replace(/ scale\([^)]*\)/, '')); });
+    const tk = spring(t - (E.final + .8), 3, .4); tri.setAttribute('opacity', clamp(tk * 2)); tri.style.transform = `scale(${tk})`;
+    dot.setAttribute('transform', `translate(0 ${-drop(t, E.final + .9, 200)})`); dot.setAttribute('opacity', t >= E.final + .9 ? 1 : 0);
+    statement(t, { s: E.card - .2, e: 99, t: 'Every frame, in step.' }, { align: 'center', y: wmY + (SHAPE === 'portrait' ? 380 : 350), size: SHAPE === 'landscape' ? 86 : SHAPE === 'portrait' ? 66 : 74, accentLast: true });
+    xen.style.width = xen.style.height = px(56);
+    TX(xen, { x: -999, y: wmY + (SHAPE === 'portrait' ? 520 : 480), o: eOut(P(t, E.card + .3, .4)) });
+    sub.style.fontSize = px(SHAPE === 'landscape' ? 28 : 26);
+    sub.innerHTML = '<b style="color:#F6FAFC;font-family:Satoshi"><img src="xen-mark.svg" alt="" style="height:1.6em;vertical-align:-.45em;margin-right:.4em">with Xen watch parties</b><br>Design concept · Windows · macOS · Linux';
+    sub.style.top = px(wmY + (SHAPE === 'portrait' ? 520 : 480)); sub.style.opacity = eOut(P(t, E.card + .3, .4)); sub.style.lineHeight = '1.6';
+  } else if (idx === 7) { statement(t, null); wm.style.opacity = 0; }
+  if (idx === 7) wm.style.transformOrigin = '50% 50%';
+  if (idx !== 1 && idx !== 7) wm.style.opacity = 0;
+}
+
+(async () => {
+  TL = await (await fetch('timeline.json')).json();
+  await Promise.all(['700 1em "Mozilla Headline"', '600 1em "Spline Sans Mono"', '800 1em Satoshi', '700 1em Satoshi'].map(f => document.fonts.load(f)));
+  await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  ['player', 'seekhover', 'fps', 'sync', 'party', 'wait', 'palette', 'themes', 'keys', 'playlist', 'framegen', 'invite', 'reach'].forEach(frameEl);
+  await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  await document.fonts.ready;
+  window.render = render; render(+Q.get('t') || 0); window.READY = true;
+})();
+</script>
+</body>
+</html>

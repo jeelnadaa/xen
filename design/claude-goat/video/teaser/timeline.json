@@ -1,0 +1,243 @@
+{
+ "_doc": "Nightswim teaser. 100 bpm (beat = 0.6 s). Cuts on bars. Drives composition.html and score.py.",
+ "bpm": 100,
+ "fps": 30,
+ "duration": 24.0,
+ "scenes": [
+  0.0,
+  4.8,
+  8.4,
+  12.0,
+  14.4,
+  19.2,
+  21.6
+ ],
+ "events": {
+  "hook": 0.0,
+  "title1": 0.6,
+  "title2": 1.8,
+  "island": 3.0,
+  "scrub": 5.4,
+  "fps": 8.7,
+  "split": 9.6,
+  "markA": 12.6,
+  "markB": 13.2,
+  "join": [
+   14.7,
+   15.3,
+   15.9,
+   16.5
+  ],
+  "react": [
+   16.8,
+   17.1,
+   17.4,
+   17.7
+  ],
+  "wait": 17.4,
+  "synced": 18.3,
+  "cards": 19.5,
+  "logo": 21.9
+ },
+ "blur": [],
+ "sfx": [
+  {
+   "t": 0.0,
+   "kind": "liquid_drop",
+   "gain": 0.9
+  },
+  {
+   "t": 1.8,
+   "kind": "liquid_drop",
+   "gain": 0.5
+  },
+  {
+   "t": 3.0,
+   "kind": "air",
+   "dur": 0.5,
+   "gain": 0.4
+  },
+  {
+   "t": 4.8,
+   "kind": "liquid_drop",
+   "gain": 0.5
+  },
+  {
+   "t": 6.0,
+   "kind": "tick"
+  },
+  {
+   "t": 7.2,
+   "kind": "tick"
+  },
+  {
+   "t": 8.4,
+   "kind": "riser",
+   "dur": 1.0,
+   "gain": 0.4
+  },
+  {
+   "t": 8.7,
+   "kind": "key"
+  },
+  {
+   "t": 9.6,
+   "kind": "cloth_swish",
+   "gain": 0.5
+  },
+  {
+   "t": 12.0,
+   "kind": "liquid_drop",
+   "gain": 0.5
+  },
+  {
+   "t": 12.6,
+   "kind": "tick"
+  },
+  {
+   "t": 13.2,
+   "kind": "tick"
+  },
+  {
+   "t": 13.5,
+   "kind": "glass",
+   "gain": 0.5
+  },
+  {
+   "t": 14.7,
+   "kind": "glass",
+   "hz": 784,
+   "gain": 0.45
+  },
+  {
+   "t": 15.3,
+   "kind": "glass",
+   "hz": 988,
+   "gain": 0.45
+  },
+  {
+   "t": 15.9,
+   "kind": "glass",
+   "hz": 1175,
+   "gain": 0.45
+  },
+  {
+   "t": 16.5,
+   "kind": "glass",
+   "hz": 1319,
+   "gain": 0.45
+  },
+  {
+   "t": 16.8,
+   "kind": "liquid_drop",
+   "gain": 0.35
+  },
+  {
+   "t": 17.1,
+   "kind": "liquid_drop",
+   "gain": 0.35
+  },
+  {
+   "t": 17.7,
+   "kind": "liquid_drop",
+   "gain": 0.35
+  },
+  {
+   "t": 18.3,
+   "kind": "glass",
+   "hz": 659,
+   "gain": 0.6
+  },
+  {
+   "t": 19.2,
+   "kind": "air",
+   "dur": 0.6,
+   "gain": 0.4
+  },
+  {
+   "t": 21.6,
+   "kind": "liquid_drop",
+   "gain": 0.8
+  },
+  {
+   "t": 21.9,
+   "kind": "logo"
+  }
+ ],
+ "music": {
+  "style": "minimal",
+  "from": 0.0,
+  "to": 24.0,
+  "key_hz": 110.0,
+  "lift": 14.4,
+  "drop": [
+   [
+    21.0,
+    21.6
+   ]
+  ],
+  "progression": [
+   [
+    0,
+    7,
+    12,
+    16
+   ],
+   [
+    -3,
+    4,
+    9,
+    12
+   ],
+   [
+    5,
+    9,
+    12,
+    16
+   ],
+   [
+    2,
+    7,
+    9,
+    14
+   ]
+  ]
+ },
+ "cues": [
+  {
+   "s": 1.0,
+   "e": 4.6,
+   "t": "Every frame, in step."
+  },
+  {
+   "s": 5.0,
+   "e": 8.2,
+   "t": "Remembers your place.\nFinds the next episode."
+  },
+  {
+   "s": 8.7,
+   "e": 11.8,
+   "t": "Smoother and sharper,\non your own GPU."
+  },
+  {
+   "s": 12.2,
+   "e": 14.2,
+   "t": "Subtitles that fit."
+  },
+  {
+   "s": 14.6,
+   "e": 19.0,
+   "t": "Watch together,\nfrom your own computer."
+  },
+  {
+   "s": 19.4,
+   "e": 21.4,
+   "t": "No accounts. No cloud."
+  },
+  {
+   "s": 21.8,
+   "e": 24.0,
+   "t": "Player, with Xen watch parties.\nDesign concept."
+  }
+ ]
+}

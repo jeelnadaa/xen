@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Xen — Creative Directions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Datatype:wdth,wght@75..125,400..700&family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Golos+Text:wght@400..700&family=Kalnia:wdth,wght@100..125,400..700&family=Lilex:wght@400..600&family=Martian+Mono:wght@400..700&family=Mozilla+Headline:wdth,wght@75..125,400..700&family=Mozilla+Text:wght@400..700&family=Science+Gothic:CTRS,slnt,wdth,wght@0..85,-10..0,50..200,200..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --shell-bg: #0c0d10;
+      --shell-surface: #15171c;
+      --shell-border: #282b33;
+      --shell-text: #f3f4f6;
+      --shell-muted: #9ca3af;
+    }
+    html[data-theme="light"] {
+      --shell-bg: #f1f2f4;
+      --shell-surface: #ffffff;
+      --shell-border: #d8dce3;
+      --shell-text: #111318;
+      --shell-muted: #525866;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--shell-bg);
+      color: var(--shell-text);
+      font-family: "Golos Text", system-ui, sans-serif;
+      line-height: 1.5;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px clamp(16px, 4vw, 48px);
+      border-bottom: 1px solid var(--shell-border);
+      background: var(--shell-surface);
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.125rem, 1rem + 0.8vw, 1.5rem);
+      letter-spacing: -0.02em;
+    }
+    .topbar p {
+      margin: 4px 0 0;
+      font-size: 0.875rem;
+      color: var(--shell-muted);
+    }
+    .theme-btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--shell-border);
+      background: var(--shell-bg);
+      color: var(--shell-text);
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .theme-btn:focus-visible {
+      outline: 2px solid #e69f38;
+      outline-offset: 2px;
+    }
+    .cliche-bar {
+      margin: 24px clamp(16px, 4vw, 48px) 0;
+      padding: 14px 18px;
+      border: 1px solid var(--shell-border);
+      border-radius: 10px;
+      background: var(--shell-surface);
+      font-size: 0.875rem;
+      color: var(--shell-muted);
+    }
+    .cliche-bar strong { color: var(--shell-text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      gap: 24px;
+      padding: 24px clamp(16px, 4vw, 48px) 48px;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--r);
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tile:hover { transform: translateY(-3px); }
+
+    /* Direction A: Projection Booth */
+    .dir-a {
+      --bg: #181410; --surface: #211D19; --raised: #312D28; --border: #39342F;
+      --text: #FBF9F5; --muted: #A9A49D; --accent: #E69F38; --on-accent: #181410; --second: #31BAAA;
+      --r: 6px;
+      --f-disp: "Science Gothic", sans-serif;
+      --f-body: "Golos Text", sans-serif;
+      --f-mono: "Martian Mono", monospace;
+    }
+    html[data-theme="light"] .dir-a {
+      --bg: #FBF9F5; --surface: #FFFDFB; --raised: #F4F0EC; --border: #E6E2DD;
+      --text: #181410; --muted: #5F5A54; --accent: #9B6610; --on-accent: #FFFDFB; --second: #229F91;
+    }
+
+    /* Direction B: Timecode Editorial */
+    .dir-b {
+      --bg: #18140F; --surface: #221D18; --raised: #322D27; --border: #3A342E;
+      --text: #FCF8F5; --muted: #AAA39B; --accent: #FC735B; --on-accent: #18140F; --second: #94A99F;
+      --r: 2px;
+      --f-disp: "Kalnia", serif;
+      --f-body: "Familjen Grotesk", sans-serif;
+      --f-mono: "Lilex", monospace;
+    }
+    html[data-theme="light"] .dir-b {
+      --bg: #FCF8F5; --surface: #FFFDFB; --raised: #F5F0EC; --border: #E7E2DC;
+      --text: #18140F; --muted: #605A53; --accent: #E3553D; --on-accent: #18140F; --second: #7B9087;
+    }
+
+    /* Direction C: Signal Matrix */
+    .dir-c {
+      --bg: #111619; --surface: #1A1F23; --raised: #292F33; --border: #30363B;
+      --text: #F6FAFC; --muted: #9EA6AB; --accent: #2EE69A; --on-accent: #111619; --second: #D09820;
+      --r: 12px;
+      --f-disp: "Mozilla Headline", sans-serif;
+      --f-body: "Mozilla Text", sans-serif;
+      --f-mono: "Datatype", monospace;
+    }
+    html[data-theme="light"] .dir-c {
+      --bg: #F6FAFC; --surface: #FCFEFF; --raised: #EDF2F5; --border: #DEE4E8;
+      --text: #111619; --muted: #555C61; --accent: #0C6F48; --on-accent: #FCFEFF; --second: #B28111;
+    }
+
+    .tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--f-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge {
+      padding: 4px 8px;
+      border-radius: calc(var(--r) * 0.75);
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 700;
+    }
+    .tile-hero {
+      padding: 28px 20px 24px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .dir-a .tile-hero {
+      background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--border) 45%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--border) 45%, transparent) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .dir-b .tile-hero {
+      border-left: 4px solid var(--accent);
+    }
+    .dir-c .tile-hero {
+      background-image: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%);
+    }
+    .kicker {
+      font-family: var(--f-mono);
+      font-size: 0.72rem;
+      color: var(--second);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      margin: 0 0 12px;
+      font-family: var(--f-disp);
+      line-height: 0.94;
+      letter-spacing: -0.03em;
+    }
+    .dir-a .hero-title {
+      font-size: clamp(2.1rem, 3vw, 2.75rem);
+      font-weight: 800;
+      font-variation-settings: "wdth" 135, "CTRS" 45;
+    }
+    .dir-b .hero-title {
+      font-size: clamp(2.2rem, 3vw, 2.8rem);
+      font-weight: 600;
+      font-variation-settings: "wdth" 110;
+    }
+    .dir-c .hero-title {
+      font-size: clamp(2.2rem, 3vw, 2.8rem);
+      font-weight: 700;
+      font-variation-settings: "wdth" 82;
+    }
+    .hero-sub {
+      margin: 0 0 20px;
+      font-family: var(--f-body);
+      font-size: 0.95rem;
+      color: var(--muted);
+      max-width: 44ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-primary {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--r);
+      border: 0;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-family: var(--f-body);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--f-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--f-mono);
+    }
+    .telemetry-cell {
+      padding: 12px 14px;
+      border-right: 1px solid var(--border);
+    }
+    .telemetry-cell:last-child { border-right: 0; }
+    .telemetry-val {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .telemetry-lbl {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .tile-body {
+      padding: 20px;
+      font-family: var(--f-body);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+    .concept {
+      margin: 0;
+      font-size: 0.92rem;
+    }
+    .swatches {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+    }
+    .meta-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .meta-list strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Xen — Three Creative Directions</h1>
+      <p>Distinct concepts, verified SIL-OFL font pairings, and OKLCH contrast-checked palettes in dark &amp; light modes.</p>
+    </div>
+    <button type="button" class="theme-btn" id="themeToggle" aria-pressed="false">Switch to Light Mode</button>
+  </header>
+
+  <div class="cliche-bar">
+    <strong>Category cliché avoided:</strong> Pure #000 / zinc-grey player chrome, violet-to-blue gradient orb behind a 3D-tilted mock window, Inter type, and 3 equal feature cards. Each direction below diverges on type, palette, layout, signature graphics, and sound.
+  </div>
+
+  <main class="grid">
+    <!-- Direction A -->
+    <article class="tile dir-a">
+      <div class="tile-head">
+        <span>Direction A · Projection Booth</span>
+        <span class="badge">Recommended</span>
+      </div>
+      <div class="tile-hero">
+        <div class="kicker">23.976 → 144.00 FPS · GPU-FIRST</div>
+        <h2 class="hero-title">EVERY FRAME LOCKED.</h2>
+        <p class="hero-sub">Calibrated shaders, two-point subtitle sync, and zero-server watch parties inside one light native core.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn-primary">Download Xen</button>
+          <button type="button" class="btn-ghost">Open Sync Lab</button>
+        </div>
+      </div>
+      <div class="telemetry-strip">
+        <div class="telemetry-cell"><span class="telemetry-val">&lt; 500ms</span><span class="telemetry-lbl">First Frame</span></div>
+        <div class="telemetry-cell"><span class="telemetry-val">&lt; 100ms</span><span class="telemetry-lbl">Party Sync</span></div>
+        <div class="telemetry-cell"><span class="telemetry-val">0%</span><span class="telemetry-lbl">Telemetry</span></div>
+      </div>
+      <div class="tile-body">
+        <p class="concept"><strong>Concept:</strong> A private IMAX projection booth at midnight — warm slate aluminum, xenon-amber beam, and phosphor-cyan timing scopes.</p>
+        <div class="swatches" aria-label="Projection Booth color swatches">
+          <span class="swatch" style="background:var(--bg)" title="bg"></span>
+          <span class="swatch" style="background:var(--surface)" title="surface"></span>
+          <span class="swatch" style="background:var(--accent)" title="accent"></span>
+          <span class="swatch" style="background:var(--second)" title="second"></span>
+          <span class="swatch" style="background:var(--text)" title="text"></span>
+        </div>
+        <ul class="meta-list">
+          <li><strong>Type:</strong> Science Gothic (CTRS/wdth) + Golos Text + Martian Mono</li>
+          <li><strong>Signature:</strong> Interactive WebGL shader + A/B frame-gen scope &amp; scrubbed 24→144 fps timeline</li>
+          <li><strong>Sound:</strong> Tactile mechanical shutter click + soft relay chime (opt-in)</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- Direction B -->
+    <article class="tile dir-b">
+      <div class="tile-head">
+        <span>Direction B · Timecode Editorial</span>
+        <span style="color:var(--muted)">Obsidian Monograph</span>
+      </div>
+      <div class="tile-hero">
+        <div class="kicker">REEL 01 · MKV / ASS / LIBPLACEBO</div>
+        <h2 class="hero-title">Cinema, without the bloat.</h2>
+        <p class="hero-sub">Series-aware resume, linear two-point subtitle drift repair, and direct host-to-friend watch parties.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn-primary">Get Xen Player</button>
+          <button type="button" class="btn-ghost">Inspect Spec</button>
+        </div>
+      </div>
+      <div class="telemetry-strip">
+        <div class="telemetry-cell"><span class="telemetry-val">a·t + b</span><span class="telemetry-lbl">Drift Math</span></div>
+        <div class="telemetry-cell"><span class="telemetry-val">&lt; 150MB</span><span class="telemetry-lbl">Idle RAM</span></div>
+        <div class="telemetry-cell"><span class="telemetry-val">P2P</span><span class="telemetry-lbl">No Server</span></div>
+      </div>
+      <div class="tile-body">
+        <p class="concept"><strong>Concept:</strong> A Criterion restoration monograph printed on carbon paper and archival linen with vermilion splice marks.</p>
+        <div class="swatches" aria-label="Timecode Editorial color swatches">
+          <span class="swatch" style="background:var(--bg)" title="bg"></span>
+          <span class="swatch" style="background:var(--surface)" title="surface"></span>
+          <span class="swatch" style="background:var(--accent)" title="accent"></span>
+          <span class="swatch" style="background:var(--second)" title="second"></span>
+          <span class="swatch" style="background:var(--text)" title="text"></span>
+        </div>
+        <ul class="meta-list">
+          <li><strong>Type:</strong> Kalnia (wide serif) + Familjen Grotesk + Lilex</li>
+          <li><strong>Signature:</strong> Two-point splice headline that physically locks into sync + edge filmstrip rail</li>
+          <li><strong>Sound:</strong> Analog film-splice click &amp; warm reel detent (opt-in)</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- Direction C -->
+    <article class="tile dir-c">
+      <div class="tile-head">
+        <span>Direction C · Signal Matrix</span>
+        <span style="color:var(--muted)">Master Control</span>
+      </div>
+      <div class="tile-hero">
+        <div class="kicker">VULKAN GPU-NEXT · RIFE T2</div>
+        <h2 class="hero-title">WATCH AT NATIVE SPEED.</h2>
+        <p class="hero-sub">Real-time optical flow, HDR tone mapping, and sub-100ms watch parties across Windows, Linux, and macOS.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn-primary">Download Xen</button>
+          <button type="button" class="btn-ghost">Watch Launch Cut</button>
+        </div>
+      </div>
+      <div class="telemetry-strip">
+        <div class="telemetry-cell"><span class="telemetry-val">0.1–8x</span><span class="telemetry-lbl">Speed Range</span></div>
+        <div class="telemetry-cell"><span class="telemetry-val">T0–T3</span><span class="telemetry-lbl">FG Tiers</span></div>
+        <div class="telemetry-cell"><span class="telemetry-val">JSON</span><span class="telemetry-lbl">IPC / Lua</span></div>
+      </div>
+      <div class="tile-body">
+        <p class="concept"><strong>Concept:</strong> A live broadcast master-control wall — deep ocean-carbon glass, phosphor-emerald vector scopes, and signal gold.</p>
+        <div class="swatches" aria-label="Signal Matrix color swatches">
+          <span class="swatch" style="background:var(--bg)" title="bg"></span>
+          <span class="swatch" style="background:var(--surface)" title="surface"></span>
+          <span class="swatch" style="background:var(--accent)" title="accent"></span>
+          <span class="swatch" style="background:var(--second)" title="second"></span>
+          <span class="swatch" style="background:var(--text)" title="text"></span>
+        </div>
+        <ul class="meta-list">
+          <li><strong>Type:</strong> Mozilla Headline (condensed) + Mozilla Text + Datatype</li>
+          <li><strong>Signature:</strong> Interactive pointer-driven Optical Flow Vector Canvas + live frame-pacing oscillograph</li>
+          <li><strong>Sound:</strong> Harmonic sine ping + sub-bass sync lock tone (opt-in)</li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const btn = document.getElementById('themeToggle');
+    const html = document.documentElement;
+    btn.addEventListener('click', () => {
+      const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+      html.dataset.theme = next;
+      btn.setAttribute('aria-pressed', String(next === 'light'));
+      btn.textContent = next === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    });
+  </script>
+</body>
+</html>

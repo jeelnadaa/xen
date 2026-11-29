@@ -1,0 +1,181 @@
+/* ==========================================================================
+   Player · design tokens (Nightswim direction)
+   Tier 1 primitives → Tier 2 semantic roles → Tier 3 component tokens.
+   Palettes: [data-palette="nightswim" | "cutting"] × color-scheme light/dark,
+   plus [data-contrast="oled" | "high"]. Default: Nightswim, follows system.
+   Every text/background pair is checked with DENT contrast.py (see DESIGN.md).
+   ========================================================================== */
+
+@property --flow { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root {
+  color-scheme: light dark;
+  &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+  &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+  /* ---------- Tier 1 · primitives ---------- */
+  --ink-950: #111619; --ink-900: #1A1F23; --ink-800: #292F33; --ink-750: #30363B; --ink-700: #3D4348;
+  --ink-600: #555C61; --ink-500: #747B81; --ink-400: #9EA6AB; --ink-300: #CAD0D5; --ink-200: #DEE4E8;
+  --ink-100: #EDF2F5; --ink-50: #F6FAFC; --ink-0: #FCFEFF;
+  --deep-975: #08161A; --deep-950: #0B1A1D; --deep-900: #10252A; --deep-850: #153036; --deep-800: #1A3A41; --deep-700: #2A4D55; --deep-400: #A2B6BA;
+  --pool-300: #74D3C9; --pool-400: #4FD1C5; --pool-600: #17847C; --pool-700: #136C65; --pool-800: #07554F;
+  --coral-400: #ED8063; --coral-700: #B4482D;
+  --graphite-950: #151515; --graphite-900: #1E1E1E; --graphite-800: #2E2E2E; --graphite-750: #353535;
+  --graphite-600: #5B5B5B; --graphite-400: #A4A4A4; --graphite-200: #E3E3E3; --graphite-100: #F1F1F1;
+  --graphite-50: #F9F9F9;
+  --key-400: #44E07A; --key-700: #117036; --pencil-400: #F5C542; --pencil-700: #8A6A00;
+
+  /* people (avatar fills, always with dark initials ≥ 7:1) */
+  --person-1: #4FD1C5; --person-2: #ED8063; --person-3: #C7B6FF; --person-4: #F3D36B;
+  --person-5: #7CC4FF; --person-6: #A7E08C; --person-7: #F7A8D0; --person-8: #E5E9EC;
+
+  /* ---------- Tier 2 · semantic (Nightswim, light-dark pairs) ---------- */
+  --bg:        light-dark(var(--ink-50), var(--deep-950));
+  --surface:   light-dark(var(--ink-0), var(--deep-900));
+  --raised:    light-dark(var(--ink-100), var(--deep-850));
+  --sunken:    light-dark(#E6ECEF, var(--deep-975));
+  --border:    light-dark(var(--ink-200), var(--deep-800));
+  --border-strong: light-dark(#76828A, #4F7B85);  /* control boundaries ≥ 3:1 */
+  --text:      light-dark(var(--ink-950), var(--ink-50));
+  --muted:     light-dark(var(--ink-600), var(--deep-400));
+  --accent:    light-dark(var(--pool-700), var(--pool-400));
+  --accent-strong: light-dark(var(--pool-800), var(--pool-300));
+  --accent-tint: light-dark(#D9F1EE, #173A3A);
+  --on-accent: light-dark(var(--ink-0), var(--ink-950));
+  --second:    light-dark(var(--coral-700), var(--coral-400));
+  --second-tint: light-dark(#FBE3DC, #3A2621);
+  --focus:     light-dark(var(--pool-700), var(--pool-300));
+  --ok:        light-dark(#1E7A45, #6EDC9A);
+  --warn:      light-dark(#8A5A00, #F3C969);
+  --bad:       light-dark(#B3261E, #FF8A80);
+  --ok-tint:   light-dark(#DDF3E5, #1C3326);
+  --warn-tint: light-dark(#F8EBCF, #3A3220);
+  --bad-tint:  light-dark(#F9DEDC, #3B2222);
+  --scrim:     light-dark(rgb(17 22 25 / .38), rgb(0 0 0 / .62));
+
+  /* video-context surfaces: stay dark in every theme (controls sit on picture) */
+  --osd-bg: rgb(11 26 29 / .8);
+  --osd-bg-solid: #10252A;
+  --osd-border: rgb(255 255 255 / .09);
+  --osd-text: #F6FAFC;
+  --osd-muted: #C9D0D4;
+  --osd-accent: var(--pool-400);
+  --osd-track: rgb(255 255 255 / .18);
+  --osd-buffer: rgb(255 255 255 / .34);
+  --stage: #040B0D;
+
+  /* ---------- typography ---------- */
+  --font-ui: "Satoshi", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Mozilla Headline", "Satoshi", "Segoe UI Variable Display", system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", "Cascadia Mono", ui-monospace, monospace;
+  --ui-scale: 1;               /* Large UI sets 1.18 */
+  --fs-2xs: calc(10.5px * var(--ui-scale));
+  --fs-xs:  calc(11.5px * var(--ui-scale));
+  --fs-sm:  calc(12.5px * var(--ui-scale));
+  --fs-md:  calc(13.5px * var(--ui-scale));
+  --fs-lg:  calc(15px * var(--ui-scale));
+  --fs-xl:  calc(18px * var(--ui-scale));
+  --fs-2xl: calc(24px * var(--ui-scale));
+  --fs-3xl: calc(34px * var(--ui-scale));
+  --fs-4xl: calc(clamp(40px, 6vw, 64px) * var(--ui-scale));
+  --lh-tight: 1.1; --lh-snug: 1.3; --lh-body: 1.5;
+  --track-display: -0.015em;
+
+  /* ---------- space (4 px grid, compact pro) ---------- */
+  --s-1: 2px; --s0: 4px; --s1: 6px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px; --s8: 40px; --s9: 56px;
+  --row-h: calc(32px * var(--ui-scale));
+  --control-h: calc(32px * var(--ui-scale));
+  --hit: 36px;                 /* desktop pointer; touch and Large UI raise to 44 */
+
+  /* ---------- shape ---------- */
+  --r-xs: 6px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 10px; --r-chip: 6px;   /* user: "little squarish round" instead of full pills */
+
+  /* ---------- elevation ---------- */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .18);
+  --shadow-2: 0 6px 18px rgb(0 0 0 / .22), 0 1px 3px rgb(0 0 0 / .18);
+  --shadow-3: 0 18px 48px rgb(0 0 0 / .38), 0 2px 8px rgb(0 0 0 / .24);
+  --glass-blur: 16px;
+
+  /* ---------- motion (Balanced, "water" springs) ---------- */
+  --dur-instant: 90ms; --dur-fast: 160ms; --dur-base: 240ms; --dur-slow: 380ms; --dur-scene: 640ms;
+  --ease-out: cubic-bezier(.22, .9, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-swim: linear(0, .22 9%, .6 22%, .87 36%, 1.02 50%, 1.04 58%, 1.01 72%, 1);  /* soft spring, ~4% overshoot */
+  --ease-float: cubic-bezier(.33, 0, .2, 1);
+
+  /* ---------- layout ---------- */
+  --titlebar-h: 40px;
+  --dock-w: clamp(300px, 28vw, 380px);
+  --osc-margin: 14px;
+
+  /* ---------- Tier 3 · component tokens ---------- */
+  --tooltip-bg: light-dark(var(--ink-950), var(--ink-50));
+  --tooltip-text: light-dark(var(--ink-50), var(--ink-950));
+  --scrollbar-thumb: light-dark(#A9B2B8, #4F585E);
+  --scrollbar-track: transparent;
+  --selection-bg: light-dark(#BFE8E3, #1E5B57);
+  --selection-text: var(--text);
+  --caret: var(--accent);
+  --placeholder: var(--muted);
+  --range-track: light-dark(var(--ink-200), var(--deep-800));
+  --range-fill: var(--accent);
+  --range-thumb: light-dark(var(--ink-0), var(--ink-50));
+  --range-thumb-size: 16px;
+}
+
+/* ---------- Cutting Room colour theme (user-requested, from direction C) ---------- */
+:root[data-palette="cutting"] {
+  --bg:        light-dark(var(--graphite-50), var(--graphite-950));
+  --surface:   light-dark(#FFFFFF, var(--graphite-900));
+  --raised:    light-dark(var(--graphite-100), var(--graphite-800));
+  --sunken:    light-dark(#EAEAEA, #0E0E0E);
+  --border:    light-dark(var(--graphite-200), var(--graphite-750));
+  --border-strong: light-dark(#858585, #6E6E6E);
+  --text:      light-dark(var(--graphite-950), var(--graphite-50));
+  --muted:     light-dark(var(--graphite-600), var(--graphite-400));
+  --accent:    light-dark(var(--key-700), var(--key-400));
+  --accent-strong: light-dark(#0B5A2A, #7AF0A1);
+  --accent-tint: light-dark(#DDF5E4, #183A24);
+  --on-accent: light-dark(#FFFFFF, var(--graphite-950));
+  --second:    light-dark(var(--pencil-700), var(--pencil-400));
+  --second-tint: light-dark(#F6EDCB, #3A3218);
+  --focus:     light-dark(var(--key-700), var(--key-400));
+  --selection-bg: light-dark(#BDEFCB, #1F5A33);
+  --scrollbar-thumb: light-dark(#ABABAB, #555);
+  --tooltip-bg: light-dark(var(--graphite-950), var(--graphite-50));
+  --tooltip-text: light-dark(var(--graphite-50), var(--graphite-950));
+  --range-track: light-dark(var(--graphite-200), var(--graphite-750));
+  --osd-bg: rgb(21 21 21 / .86);
+  --osd-bg-solid: #1E1E1E;
+  --osd-accent: var(--key-400);
+  --osd-muted: #CFCFCF;
+}
+
+/* ---------- OLED black (dark only) ---------- */
+:root[data-contrast="oled"] {
+  color-scheme: dark;
+  --bg: #000; --surface: #07090A; --raised: #12171A; --sunken: #000; --border: #20272B; --stage: #000;
+  --osd-bg: rgb(0 0 0 / .82); --osd-bg-solid: #000;
+}
+:root[data-contrast="oled"][data-palette="cutting"] { --surface: #080808; --raised: #141414; --border: #262626; }
+
+/* ---------- High contrast (spec §11) ---------- */
+:root[data-contrast="high"] {
+  color-scheme: dark;
+  --bg: #000; --surface: #000; --raised: #0D0D0D; --sunken: #000; --border: #FFFFFF; --border-strong: #FFFFFF;
+  --text: #FFFFFF; --muted: #E6E6E6; --accent: #5EF2E4; --accent-strong: #A6FFF7; --accent-tint: #003B37;
+  --on-accent: #000; --focus: #FFE600; --second: #FFB199; --ok: #7CFFAE; --warn: #FFE600; --bad: #FF9E9E;
+  --osd-bg: #000; --osd-bg-solid: #000; --osd-border: #FFFFFF; --osd-text: #FFF; --osd-muted: #FFF; --osd-track: #8A8A8A;
+  --tooltip-bg: #FFF; --tooltip-text: #000; --scrollbar-thumb: #FFF; --selection-bg: #FFE600; --selection-text: #000;
+  --range-track: #8A8A8A; --glass-blur: 0px; --shadow-2: none; --shadow-3: none;
+}
+:root[data-contrast="high"][data-palette="cutting"] { --accent: #7AF0A1; --on-accent: #000; }
+
+/* ---------- user preferences ---------- */
+:root[data-ui="large"] { --ui-scale: 1.18; --hit: 44px; --range-thumb-size: 20px; }
+:root[data-transparency="reduced"] { --osd-bg: var(--osd-bg-solid); --glass-blur: 0px; }
+@media (pointer: coarse) { :root { --hit: 44px; --range-thumb-size: 22px; } }
+@media (prefers-reduced-transparency: reduce) { :root { --osd-bg: var(--osd-bg-solid); --glass-blur: 0px; } }
+@media (forced-colors: active) {
+  :root { --osd-bg: Canvas; --osd-text: CanvasText; --osd-muted: CanvasText; --accent: Highlight; --focus: Highlight; }
+}

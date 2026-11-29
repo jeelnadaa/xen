@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player teaser · Nightswim</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,500..700&family=Spline+Sans+Mono:wght@500;600&display=block">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Film bible: Nightswim. Night water, slow light. Type: Mozilla Headline condensed (statements), Satoshi (UI), Spline Sans Mono (numbers).
+   Colour: deep ink, pool, coral for people. Motion: soft springs and drift. Transition grammar: a ripple ring spreads from the cut point. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#040B0D;color:#F6FAFC;font-family:Satoshi,sans-serif}
+#cam{position:absolute;inset:0;transform-origin:50% 55%}
+#film{position:absolute;inset:0;width:100%;height:100%}
+.scene{position:absolute;inset:0;opacity:0}
+.a{position:absolute}
+.st{font-family:"Mozilla Headline";font-weight:700;font-stretch:76%;letter-spacing:-.015em;line-height:.95;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+.st .pool{color:#4FD1C5}
+.line{display:block;overflow:clip;padding-bottom:.06em}
+.line>span{display:inline-block}
+.glass{background:rgba(11,26,29,.8);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(16px);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.mono{font-family:"Spline Sans Mono",monospace;font-variant-numeric:tabular-nums}
+.av{border-radius:50%;display:grid;place-items:center;color:#111619;font-weight:900}
+#ring{position:absolute;border-radius:50%;border:3px solid #4FD1C5;pointer-events:none;opacity:0}
+#scrim{position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%,rgba(4,11,13,.75),rgba(4,11,13,.15) 65%);pointer-events:none}
+#cap{position:absolute;font-family:"Mozilla Headline";font-weight:700;font-stretch:80%;letter-spacing:-.01em;line-height:1;color:#F6FAFC;text-shadow:0 4px 28px rgba(0,0,0,.7)}
+#cap span{display:inline-block;white-space:pre-line}
+.card{border-radius:16px;overflow:hidden;background:#10252A;border:1px solid #1A3A41}
+.card canvas{display:block;width:100%;aspect-ratio:16/9}
+.card b{display:block;padding:12px 16px 2px;font-size:26px}
+.card small{display:block;padding:0 16px 14px;color:#A2B6BA;font-size:21px}
+</style>
+</head>
+<body>
+<div id="stage"><div id="cam"><canvas id="film"></canvas><div id="scrim"></div></div><div id="ring"></div><div id="cap"><span></span></div></div>
+<script src="scene.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), W = +Q.get('w') || 1920, H = +Q.get('h') || 1080, PORT = H > W;
+const stage = document.getElementById('stage'), cam = document.getElementById('cam');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const U = Math.min(W, H) / 1080;
+let TL;
+const $ = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, s, d) => clamp((t - s) / d);
+const eOut = x => 1 - Math.pow(1 - clamp(x), 4);
+const eIO = x => { x = clamp(x); return x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2; };
+const swim = (dt, f = 1.6, z = .55) => dt <= 0 ? 0 : 1 - Math.exp(-z * f * 2 * Math.PI * dt) * Math.cos(f * Math.sqrt(1 - z * z) * 2 * Math.PI * dt); // soft spring, small overshoot
+const S = (el, o) => { el.style.transform = `translate(${(o.x || 0) * U}px,${(o.y || 0) * U}px) scale(${o.s ?? 1})`; if (o.o !== undefined) el.style.opacity = o.o; };
+const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function lines(el, t, start, stagger = .12, dur = .6) { el.querySelectorAll('.line>span').forEach((s, i) => { const k = eOut(P(t, start + i * stagger, dur)); S(s, { y: (1 - k) * 200, o: clamp(k * 3) }); }); }
+
+/* ---------- film canvas: the code-built Tidewater footage ---------- */
+const film = document.getElementById('film'), fctx = film.getContext('2d');
+film.width = W; film.height = H;
+function drawFilm(ft, opts = {}) {
+  fctx.fillStyle = '#000'; fctx.fillRect(0, 0, W, H);
+  // cover-fit a 16:9 picture
+  let pw = W, ph = W * 9 / 16; if (ph < H) { ph = H; pw = H * 16 / 9; }
+  fctx.save();
+  const SHOTS = [[1, .5, .5], [1.9, .66, .3], [1.6, .45, .78], [1.35, .2, .55], [1.7, .82, .5]];   // [zoom, focus x, focus y]
+  const [z, fx, fy] = SHOTS[opts.shot || 0];
+  /* keep every framing inside the picture: clamp the focus so no edge shows */
+  const cx = Math.min(W - W / (2 * z), Math.max(W / (2 * z), (W - pw) / 2 + fx * pw));
+  const cy = Math.min(H - H / (2 * z), Math.max(H / (2 * z), (H - ph) / 2 + fy * ph));
+  fctx.translate(W / 2, H / 2); fctx.scale(z, z); fctx.translate(-cx, -cy);
+  fctx.translate((W - pw) / 2, (H - ph) / 2);
+  SCENE.draw(fctx, pw, ph, ft, opts);
+  if (opts.split != null) {           // A/B: left half shown soft (source), right sharp (upscaled)
+    const lo = document.createElement('canvas'); lo.width = pw / 6; lo.height = ph / 6;
+    SCENE.draw(lo.getContext('2d'), lo.width, lo.height, ft, opts);
+    const sx = W * opts.split - (W - pw) / 2;
+    fctx.save(); fctx.beginPath(); fctx.rect(0, 0, sx, ph); fctx.clip(); fctx.filter = 'blur(1.5px)'; fctx.drawImage(lo, 0, 0, pw, ph); fctx.restore();
+  }
+  fctx.restore();
+}
+/* ripple: the hook (frame 1) and the transition grammar */
+function ripples(t, at, cx, cy, n = 3) {
+  for (let i = 0; i < n; i++) {
+    const k = (t - at - i * .22); if (k < 0 || k > 2) continue;
+    const r = k * Math.max(W, H) * .45, a = (1 - k / 2) * .7;
+    fctx.strokeStyle = `rgba(79,209,197,${a})`; fctx.lineWidth = 3 * U;
+    fctx.beginPath(); fctx.ellipse(cx, cy, r, r * .32, 0, 0, Math.PI * 2); fctx.stroke();
+  }
+}
+
+/* ---------- scenes ---------- */
+const scenes = [];
+function scene(html) { const el = $(`<div class="scene">${html}</div>`); cam.append(el); scenes.push(el); return el; }
+const L = PORT
+  ? { tx: 80, ty: 380, tsz: 150, islandW: W / U - 120, islandY: 1290, panelX: 80, panelY: 300, panelW: W / U - 160 }
+  : { tx: 140, ty: 270, tsz: 168, islandW: 1500, islandY: 900, panelX: 140, panelY: 150, panelW: 680 };
+
+const s1 = scene(`<div class="a st" data-overlap-ok style="left:${L.tx * U}px;top:${L.ty * U}px;font-size:${L.tsz * U}px"><span class="line"><span>Every frame,</span></span><span class="line"><span class="pool">in step.</span></span></div>
+  <div class="a glass" id="island" style="left:${(W / U - L.islandW) / 2 * U}px;top:${L.islandY * U}px;width:${L.islandW * U}px;height:${96 * U}px;padding:${14 * U}px ${20 * U}px">
+    <div style="position:relative;height:${8 * U}px;border-radius:8px;background:rgba(255,255,255,.18)"><div id="fill" style="position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:#4FD1C5;width:41%"></div><div id="knob" style="position:absolute;top:50%;width:${20 * U}px;height:${20 * U}px;border-radius:50%;background:#F6FAFC;transform:translate(-50%,-50%);left:41%;box-shadow:0 0 0 ${6 * U}px rgba(79,209,197,.35)"></div></div>
+    <div style="display:flex;align-items:center;gap:${18 * U}px;margin-top:${14 * U}px"><div style="width:${44 * U}px;height:${44 * U}px;border-radius:${10 * U}px;background:#F6FAFC;display:grid;place-items:center"><div style="width:${14 * U}px;height:${18 * U}px;border-left:${5 * U}px solid #111619;border-right:${5 * U}px solid #111619"></div></div>
+    <span class="mono" id="tc" style="font-size:${24 * U}px;font-weight:600">16:42</span><span style="color:#C9D0D4;font-size:${22 * U}px" id="tcrest"> / 40:52 · ends 11:56 PM</span></div></div>`);
+const s2 = scene(`<div class="a glass" style="left:${(PORT ? 140 : 560) * U}px;top:${(PORT ? 980 : 470) * U}px;padding:${8 * U}px;border-radius:${18 * U}px"><canvas id="thumb" width="${384 * U}" height="${216 * U}" style="display:block;border-radius:${12 * U}px"></canvas></div>
+  <div class="a glass" id="chip" style="left:${(PORT ? 140 : 560) * U}px;top:${(PORT ? 1230 : 720) * U}px;padding:${8 * U}px ${16 * U}px;border-radius:${12 * U}px;font-size:${26 * U}px;font-weight:700"><span class="mono" id="chiptime">18:00</span> · <span id="chipname">Part A</span></div>`);
+const s3 = scene(`<div class="a mono" id="fps" style="left:${L.panelX * U}px;top:${L.panelY * U}px;background:#10252A;border:1px solid rgba(255,255,255,.1);border-radius:${16 * U}px;padding:${22 * U}px ${26 * U}px;font-size:${30 * U}px;line-height:1.5;width:${L.panelW * U}px">
+    <div style="font-size:${36 * U}px;font-weight:600">23.976 fps → <b style="color:#6EDC9A" id="fpsout">23.98</b> fps</div>
+    <div style="color:#C9D0D4;font-size:${24 * U}px">2.5× · frame gen T1 on · 720p → 1440p</div>
+    <canvas id="pace" width="${(L.panelW - 52) * U}" height="${90 * U}" style="display:block;margin-top:${14 * U}px"></canvas></div>
+  <div class="a" id="divider" style="top:0;bottom:0;width:${3 * U}px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.6)"><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:${56 * U}px;height:${56 * U}px;border-radius:${14 * U}px;background:#F6FAFC;color:#111619;display:grid;place-items:center;font-weight:900;font-size:${26 * U}px">⟷</div></div>`);
+const s4 = scene(`<div class="a" style="left:${L.panelX * U}px;top:${(PORT ? 280 : 200) * U}px;width:${L.panelW * U}px;display:grid;gap:${16 * U}px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:${16 * U}px">${['A', 'B'].map(k => `<div class="glass pt" data-k="${k}" style="padding:${20 * U}px;border-radius:${16 * U}px"><div style="display:flex;gap:${12 * U}px;align-items:center;font-size:${28 * U}px;font-weight:800"><span class="badge" style="width:${36 * U}px;height:${36 * U}px;border-radius:50%;display:grid;place-items:center;background:#F6FAFC;color:#111619">${k}</span>${k === 'A' ? 'Early line' : 'Late line'}</div><div class="mono val" style="margin-top:${12 * U}px;font-size:${24 * U}px;color:#C9D0D4">—</div></div>`).join('')}</div>
+    <div class="glass mono" id="formula" style="padding:${20 * U}px ${24 * U}px;border-radius:${16 * U}px;font-size:${34 * U}px;font-weight:600">new = <span id="fa">1.00000</span> × old <span id="fb">+ 0.00</span> s</div></div>`);
+const people = [['R', '#ED8063'], ['M', '#C7B6FF'], ['J', '#F3D36B'], ['Y', '#4FD1C5']];
+const s5 = scene(`<div class="a" id="faces" style="left:${(PORT ? 80 : 140) * U}px;top:${(PORT ? 330 : 200) * U}px;display:flex;gap:${22 * U}px">${people.map(([n, c]) => `<div class="av f" style="width:${96 * U}px;height:${96 * U}px;font-size:${40 * U}px;background:${c}">${n}</div>`).join('')}</div>
+  <div class="a glass" id="pill" style="left:${(PORT ? 80 : 140) * U}px;top:${(PORT ? 470 : 340) * U}px;padding:${14 * U}px ${22 * U}px;border-radius:${14 * U}px;font-size:${30 * U}px;font-weight:700;display:flex;gap:${12 * U}px;align-items:center"><span id="dot" style="width:${14 * U}px;height:${14 * U}px;background:#F3C969;transform:rotate(45deg)"></span><span id="pilltext">Waiting for Jun…</span></div>
+  <div id="bubbles"></div>`);
+const s6 = scene(`<div class="a" id="cards" style="left:${(PORT ? 60 : 120) * U}px;right:${(PORT ? 60 : 120) * U}px;top:${(PORT ? 520 : 380) * U}px;display:grid;grid-template-columns:repeat(${PORT ? 2 : 4},1fr);gap:${24 * U}px">
+  ${[['Tidewater', 'S01E05 · 24:10 left', 1002, 190, ''], ['Low Orbit Diner', 'Film · 1:02:18 left', 1700, 300, 'diner'], ['Paper Lanterns', 'Stream · with 3 in Xen', 600, 40, 'lanterns'], ['Field Recordings', 'Audio · Track 3', 300, 160, 'audio']].map(([a, b, ft, hue, sc]) => `<div class="card"><canvas data-t="${ft}" data-h="${hue}" data-s="${sc}"></canvas><b>${a}</b><small>${b}</small></div>`).join('')}</div>`);
+const s7 = scene(`<div class="a" id="end" style="left:0;right:0;top:${(PORT ? 640 : 300) * U}px;display:grid;justify-items:center;gap:${22 * U}px">
+  <img src="app-icon.svg" style="width:${180 * U}px;height:${180 * U}px" alt="">
+  <div class="st" style="font-size:${150 * U}px">Player</div>
+  <div style="display:flex;align-items:center;gap:${14 * U}px;font-size:${34 * U}px;font-weight:700;color:#C9D0D4"><img src="xen-mark.svg" style="width:${48 * U}px;height:${48 * U}px" alt="">with Xen watch parties</div>
+  <div class="mono" style="font-size:${20 * U}px;color:#A2B6BA;margin-top:${10 * U}px">Design concept · screens from the clickable prototype</div></div>`);
+
+const ring = document.getElementById('ring');
+function render(t) {
+  const T = TL.events, cut = TL.scenes, idx = cut.findLastIndex(s => t >= s);
+  scenes.forEach((el, i) => el.style.opacity = i === idx ? 1 : 0);
+  // continuous living frame across the whole film
+  const push = idx === 0 ? 1.22 - .18 * eOut(t / 4.8) : 1.04 + .03 * Math.sin(t * .5);
+  S(cam, { s: push, x: Math.sin(t * .45) * 28, y: Math.cos(t * .33) * 16 });
+  // film time: playing at 1×; scrubbed in scene 2; ends on harbour before the card
+  let ft = 990 + t, opts = { hue: 190 };
+  if (idx === 1) ft = 1002 + eIO(P(t, T.scrub, 2.2)) * 520;
+  if (idx === 2) ft = 1530 + t * 3;               // harbour, faster boats and lighthouse
+  if (idx === 3) ft = 1000 + (t - 12) * 2;        // moonlit lake behind the sync panel (subtitles scene)
+  if (idx === 4) ft = 1010 + t * 2;               // night lake for the party
+  if (idx === 5) { ft = 600 + t * 6; opts.film = 'lanterns'; }   // lanterns rising behind the cards
+  if (idx === 6) ft = 4 + (t - 21.6) * 6;         // title waves under the end card
+  if (idx === 2) opts.split = .68 + .16 * Math.sin((t - T.split) * 1.4) * (t > T.split);
+  if (idx === 6) opts.wavesOnly = true;
+  /* cut the backdrop on every bar except the hook, the A/B split and the end card */
+  const bar = Math.floor(t / 1.2);
+  opts.shot = (t < 1.2 || idx === 2 || idx === 3 || idx === 6) ? 0 : [0, 1, 2, 3, 4, 2, 1, 3][bar % 8];
+  drawFilm(ft, opts);
+  document.getElementById('scrim').style.opacity = idx === 6 ? 0.82 : idx === 5 ? .6 : idx === 3 ? .35 : .5;
+  // hook: droplet rings on frame 1, then a ring at every cut (the transition grammar)
+  ripples(t, -0.5, W * .5, H * .78, 3);
+  cut.slice(1).forEach(at => ripples(t, at - .1, W * .5, H * .62, 2));
+  if (idx === 0) {
+    lines(s1, t, T.title1, .9);
+    const isl = s1.querySelector('#island'); const k = swim(t - T.island); S(isl, { y: (1 - k) * 140, o: clamp(k * 1.5) });
+    document.getElementById('tc').textContent = fmt(1002 + t);
+  }
+  if (idx === 1) {
+    const k = eIO(P(t, T.scrub, 2.2)); const ftime = 1002 + k * 520;
+    const th = document.getElementById('thumb'); SCENE.draw(th.getContext('2d'), th.width, th.height, ftime + 30, { hue: 190 });
+    document.getElementById('chiptime').textContent = fmt(ftime); document.getElementById('chipname').textContent = ftime > 1180 ? 'Part B · Harbour' : 'Part A';
+    const tk = swim(t - 4.9); S(s2.children[0], { y: (1 - tk) * 60, o: clamp(tk * 2), x: k * (PORT ? 120 : 520) }); S(s2.children[1], { y: (1 - tk) * 60, o: clamp(tk * 2), x: k * (PORT ? 120 : 520) });
+  }
+  if (idx === 2) {
+    const k = swim(t - T.fps); S(document.getElementById('fps'), { x: (1 - k) * 80, o: clamp(k * 2) });
+    const r = eOut(P(t, T.fps + .3, 1.2)); document.getElementById('fpsout').textContent = (23.98 + (59.94 - 23.98) * r).toFixed(2);
+    const pc = document.getElementById('pace'), g = pc.getContext('2d'); g.clearRect(0, 0, pc.width, pc.height);
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(0, pc.height / 2); g.lineTo(pc.width, pc.height / 2); g.stroke();
+    g.strokeStyle = '#6EDC9A'; g.lineWidth = 2.5 * U; g.beginPath();
+    for (let i = 0; i <= 120; i++) { const x = i / 120 * pc.width; const v = Math.sin(i * 1.7 + t * 9) * .08 + Math.sin(i * .37 + t * 3) * .06; const y = pc.height / 2 + v * pc.height; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    const dv = document.getElementById('divider'); const sp = .68 + .16 * Math.sin((t - T.split) * 1.4) * (t > T.split);
+    dv.style.left = (W * sp) + 'px'; dv.style.opacity = clamp((t - T.split + .2) * 3);
+  }
+  if (idx === 3) {
+    s4.querySelectorAll('.pt').forEach(p => { const at = p.dataset.k === 'A' ? T.markA : T.markB; const on = t >= at; p.style.borderColor = on ? '#4FD1C5' : ''; p.style.background = on ? 'rgba(23,58,58,.85)' : ''; p.querySelector('.badge').style.background = on ? '#4FD1C5' : '#F6FAFC'; p.querySelector('.val').textContent = on ? (p.dataset.k === 'A' ? 'voice 16:08.2 · #1' : 'voice 17:08.3 · #14') : '—'; S(p, { s: on ? 1 + .04 * Math.exp(-(t - at) * 6) : 1 }); });
+    const k = eOut(P(t, T.markB + .1, .8)); document.getElementById('fa').textContent = (1 - .04096 * k).toFixed(5); document.getElementById('fb').textContent = '− ' + (2.30 * eOut(P(t, T.markA, .6))).toFixed(2);
+    const g = swim(t - cut[3]); S(s4.children[0], { y: (1 - g) * 60, o: clamp(g * 2) });
+  }
+  if (idx === 4) {
+    s5.querySelectorAll('.f').forEach((f, i) => { const k = swim(t - T.join[i], 1.8, .45); S(f, { s: .4 + .6 * k, o: clamp(k * 2) }); f.style.boxShadow = `0 0 0 ${clamp(1 - (t - T.join[i]) * 1.2) * 18 * U}px rgba(79,209,197,${clamp(1 - (t - T.join[i]))})`; });
+    const pk = swim(t - T.wait); S(document.getElementById('pill'), { y: (1 - pk) * 30, o: clamp(pk * 2) });
+    const ok = t >= T.synced; document.getElementById('pilltext').textContent = ok ? 'Everyone in sync · ±18 ms' : 'Waiting for Jun…';
+    const dot = document.getElementById('dot'); dot.style.background = ok ? '#6EDC9A' : '#F3C969'; dot.style.borderRadius = ok ? '50%' : '2px';
+    const b = document.getElementById('bubbles'); b.innerHTML = '';
+    const em = ['😂', '😮', '🔥', '😭'];
+    T.react.forEach((at, i) => { const k = (t - at) / 2.6; if (k < 0 || k > 1) return; const x = W * (PORT ? .12 + i * .2 : .62 + i * .07) + Math.sin(k * 6 + i) * 14 * U; const y = H * (PORT ? .56 - (i % 2) * .05 : .82) - k * H * (PORT ? .26 : .55);
+      b.insertAdjacentHTML('beforeend', `<div class="a" style="left:${x}px;top:${y}px;font-size:${64 * U}px;opacity:${k < .15 ? k / .15 : 1 - (k - .6) / .4 * (k > .6)};transform:scale(${.7 + .3 * Math.min(1, k * 6)})">${em[i]}<div style="font:800 ${23 * U}px Satoshi;background:${people[i][1]};color:#111619;border-radius:${8 * U}px;padding:${2 * U}px ${8 * U}px;text-align:center">${['Ria', 'Milo', 'Jun', 'You'][i]}</div></div>`); });
+  }
+  if (idx === 5) {
+    s6.querySelectorAll('.card').forEach((c, i) => { const k = swim(t - T.cards - i * .12); S(c, { y: (1 - k) * 80 + Math.sin(t * .8 + i) * 6, o: clamp(k * 2) }); });
+  }
+  if (idx === 6) {
+    const k = swim(t - T.logo, 1.4, .5); const e = document.getElementById('end'); S(e, { s: .92 + .08 * k, o: clamp(k * 2) });
+  }
+  const cue = (TL.cues || []).find(c => t >= c.s && t < c.e);
+  const cap = document.getElementById('cap'), cs = cap.querySelector('span');
+  if (cs.textContent !== (cue ? cue.t : '')) cs.textContent = cue ? cue.t : '';
+  const show = cue && idx !== 0 && idx !== 6, ck = cue ? eOut(P(t, cue.s, .5)) * (1 - P(t, cue.e - .3, .3)) : 0;
+  cap.style.opacity = show ? ck : 0;
+  cap.style.fontSize = (PORT ? 76 : 72) * U + 'px';
+  cap.style.left = (PORT ? 80 : 140) * U + 'px'; cap.style.right = (PORT ? 190 : 760) * U + 'px';
+  cap.style.top = (PORT ? H * .70 : H * .74) + 'px';
+  cs.style.transform = `translateY(${(1 - ck) * 24 * U}px)`;
+}
+(async () => {
+  TL = await (await fetch('timeline.json')).json();
+  await Promise.all(['700 1em "Mozilla Headline"', '700 1em Satoshi', '900 1em Satoshi', '600 1em "Spline Sans Mono"'].map(f => document.fonts.load(f)));
+  await document.fonts.ready;
+  document.querySelectorAll('#cards canvas').forEach(c => { c.width = 480; c.height = 270; SCENE.draw(c.getContext('2d'), 480, 270, +c.dataset.t, { hue: +c.dataset.h, film: c.dataset.s || undefined }); });
+  window.render = render; render(+Q.get('t') || 0); window.READY = true;
+})();
+</script>
+</body>
+</html>

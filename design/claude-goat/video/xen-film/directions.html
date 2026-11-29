@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Xen film directions</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,200..700&family=Spline+Sans+Mono:wght@500;600&display=block">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Satoshi,sans-serif;color:#F6FAFC}
+.f{position:absolute;inset:0;overflow:hidden;display:none}
+.a{position:absolute}
+.st{font-family:"Mozilla Headline";font-weight:700;line-height:.82;letter-spacing:-.03em}
+.tag{position:absolute;left:60px;bottom:44px;font:600 22px "Spline Sans Mono";letter-spacing:.12em;text-transform:uppercase;color:#A2B6BA;z-index:9}
+</style></head>
+<body>
+<!-- 1 · THROUGH THE LETTERS: the giant X·E·N are windows; the camera dives through counters into each scene -->
+<div class="f" id="d1" style="background:#0B1A1D">
+  <svg class="a" width="1920" height="1080"><defs>
+    <clipPath id="x1"><text x="40" y="900" font-family="Mozilla Headline" font-weight="700" font-size="1000" style="font-stretch:75%" letter-spacing="-40">XEN</text></clipPath></defs>
+    <g clip-path="url(#x1)"><image href="../launch/ui/party.png" x="0" y="-60" width="1920" height="1080"/></g>
+    <text x="40" y="900" font-family="Mozilla Headline" font-weight="700" font-size="1000" style="font-stretch:75%" letter-spacing="-40" fill="none" stroke="#4FD1C5" stroke-width="4">XEN</text>
+  </svg>
+  <div class="a" style="left:1200px;top:300px;width:460px;height:460px;border-radius:50%;border:3px dashed #ED8063;opacity:.8"></div>
+  <div class="a" style="left:1290px;top:500px;font:600 26px 'Spline Sans Mono';color:#ED8063">↘ dive through the counter</div>
+  <div class="tag">1 · Through the letters — type is the screen · zoom-through transitions · one continuous dive</div>
+</div>
+<!-- 2 · SLIT-SCAN: frames smear through time; words leave time-trails; transitions are slit-scan time displacement -->
+<div class="f" id="d2" style="background:#08070d">
+  <div class="a" id="slits" style="left:0;top:0;width:1920px;height:1080px"></div>
+  <div class="a st" id="smear" style="left:140px;top:300px;font-size:420px;font-stretch:75%"></div>
+  <div class="a" style="left:140px;top:770px;font:600 34px 'Spline Sans Mono';color:#C7B6FF">24 → 60 · every in-between frame, visible</div>
+  <div class="tag">2 · Slit-scan — time made visible · type smears across frames · slit-scan time-displacement cuts</div>
+</div>
+<!-- 3 · CHOIR: four voices, out of sync, snap into one. Type and scenes split into four colour copies, then lock -->
+<div class="f" id="d3" style="background:#0B1A1D">
+  <div class="a" style="left:860px;top:150px;width:980px;height:551px;border-radius:18px;overflow:hidden">
+    <img src="../launch/ui/player.png" style="position:absolute;width:100%;mix-blend-mode:screen;filter:sepia(1) hue-rotate(130deg) saturate(3);transform:translate(-26px,-10px);opacity:.7">
+    <img src="../launch/ui/player.png" style="position:absolute;width:100%;mix-blend-mode:screen;filter:sepia(1) hue-rotate(330deg) saturate(3);transform:translate(18px,8px);opacity:.7">
+    <img src="../launch/ui/player.png" style="position:absolute;width:100%;mix-blend-mode:screen;filter:sepia(1) hue-rotate(220deg) saturate(3);transform:translate(-8px,16px);opacity:.6">
+    <img src="../launch/ui/player.png" style="position:absolute;width:100%;mix-blend-mode:screen;filter:sepia(1) hue-rotate(20deg) saturate(3);transform:translate(10px,-14px);opacity:.6">
+  </div>
+  <div class="a st" id="choir" style="left:110px;top:220px;font-size:300px;font-stretch:76%"></div>
+  <div class="a st" style="left:110px;top:620px;font-size:130px;font-stretch:80%">in <span style="color:#4FD1C5">step.</span></div>
+  <div class="a" style="left:116px;top:800px;font:600 28px 'Spline Sans Mono';color:#A2B6BA">+140 ms · −42 ms · +18 ms · 0 ms → lock</div>
+  <div class="tag">3 · Choir — four voices, out of sync, snap into one · misregistration → lock · colour-split cuts</div>
+</div>
+<script>
+const d = new URLSearchParams(location.search).get('d') || 'd1';
+document.getElementById(d).style.display = 'block';
+// 2: slit-scan strips of the player capture, each displaced in time (offset) + smeared word with trails
+const sl = document.getElementById('slits');
+for (let i = 0; i < 48; i++) sl.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:0;top:${i * 22.5}px;width:1920px;height:23px;overflow:hidden;opacity:.55"><img src="../launch/ui/player.png" style="position:absolute;width:1920px;top:${-i * 22.5}px;left:${Math.sin(i * .35) * 160 + i * 6}px"></div>`);
+const sm = document.getElementById('smear');
+sm.innerHTML = Array.from({ length: 9 }, (_, i) => `<span style="position:absolute;left:${i * 46}px;top:0;opacity:${i === 8 ? 1 : .07 + i * .05};color:${i === 8 ? '#F6FAFC' : '#C7B6FF'};white-space:nowrap">Xen</span>`).join('');
+// 3: four misregistered copies locking into one
+const ch = document.getElementById('choir'), cols = ['#4FD1C5', '#ED8063', '#C7B6FF', '#F3D36B'], off = [[-30, -8], [22, 10], [-10, 18], [14, -16]];
+ch.innerHTML = cols.map((c, i) => `<span style="position:absolute;left:${off[i][0]}px;top:${off[i][1]}px;color:${c};mix-blend-mode:screen;opacity:.85">Xen</span>`).join('') + '<span style="position:absolute;left:0;top:0;color:#F6FAFC;opacity:.0">Xen</span>';
+document.fonts.ready.then(() => setTimeout(() => window.READY = true, 400));
+</script>
+</body></html>

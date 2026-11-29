@@ -1,0 +1,551 @@
+/* ==========================================================================
+   XEN — BASE, ACCESSIBILITY & BUILT-IN SURFACES (MATCH LEVEL)
+   Modern Web Guidance compliant: element-scoped resets, opt-in reduced motion,
+   native dialogs, popovers, switches, sliders, selects, scrollbars, details.
+   ========================================================================== */
+
+@layer reset {
+  html {
+    box-sizing: border-box;
+    -webkit-text-size-adjust: 100%;
+  }
+  *, *::before, *::after {
+    box-sizing: inherit;
+  }
+  body {
+    margin: 0;
+  }
+  h1, h2, h3, h4, p, figure, blockquote, dl, dd {
+    margin: 0;
+  }
+  ul[class], ol[class] {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  img, picture, video, canvas, svg {
+    display: block;
+    max-width: 100%;
+  }
+  button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+@layer base {
+  html {
+    accent-color: var(--control-accent);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scroll-padding-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+
+  /* MWG fallback for browsers without scrollbar-color */
+  @supports not (scrollbar-color: auto) {
+    html, .scroller {
+      scrollbar-width: auto;
+    }
+    html::-webkit-scrollbar, .scroller::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    html::-webkit-scrollbar-thumb, .scroller::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 6px;
+      border: 2px solid var(--scrollbar-track);
+    }
+    html::-webkit-scrollbar-track, .scroller::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+
+  .scroller {
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Typography rules */
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  .mono, code, kbd, pre {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums lining-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  a {
+    color: var(--color-accent-text);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  /* Focus ring >= 3:1 across all themes */
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2.5px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  /* Skip link */
+  .skip-link {
+    position: fixed;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 200;
+    padding: 0.75rem 1.125rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 700;
+    text-decoration: none;
+    translate: 0 -220%;
+  }
+  .skip-link:focus-visible {
+    translate: 0 0;
+  }
+}
+
+@layer surfaces {
+  /* Selection, caret, placeholder */
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-text);
+  }
+
+  input, textarea {
+    caret-color: var(--caret);
+  }
+
+  ::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+  }
+
+  input:autofill, input:-webkit-autofill {
+    box-shadow: 0 0 0 2px var(--autofill-ring);
+  }
+
+  /* Validation only after interaction (exclude range sliders!) */
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):user-invalid {
+    border-color: var(--color-bad);
+  }
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):user-valid {
+    border-color: var(--color-ok);
+  }
+
+  /* Range sliders (MWG: appearance none + separate WebKit/Firefox blocks) */
+  input[type="range"].xen-slider {
+    --slider-track-size: 0.45rem;
+    --slider-thumb-size: 1.25rem;
+    --slider-track-radius: 999px;
+    --slider-thumb-radius: 4px;
+    --slider-track-color: var(--range-track);
+    --slider-fill-color: var(--range-fill);
+    --slider-thumb-color: var(--color-text);
+    --slider-direction: to right;
+
+    --attr-min: 0;
+    --attr-max: 100;
+    --control-value: 50;
+    --attr-min: attr(min type(<number>), 0);
+    --attr-max: attr(max type(<number>), 100);
+    --control-value: attr(value type(<number>), 50);
+    --slider-progress: calc(
+      progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+    );
+
+    appearance: none;
+    inline-size: 100%;
+    block-size: 2.75rem; /* 44px touch target */
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  @supports not (opacity: progress(1, 0, 100)) {
+    input[type="range"].xen-slider {
+      --slider-progress: calc(
+        (var(--control-value) - var(--attr-min)) /
+        (var(--attr-max) - var(--attr-min)) * 100%
+      );
+    }
+  }
+
+  input[type="range"].xen-slider::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--slider-track-radius);
+    background: linear-gradient(
+      var(--slider-direction),
+      var(--slider-fill-color) var(--slider-progress),
+      var(--slider-track-color) var(--slider-progress)
+    );
+  }
+
+  input[type="range"].xen-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2 - 1px);
+    border: 2px solid var(--slider-fill-color);
+    border-radius: var(--slider-thumb-radius);
+    background: var(--color-bg);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  }
+
+  input[type="range"].xen-slider::-moz-range-track {
+    block-size: var(--slider-track-size);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-track-color);
+  }
+
+  input[type="range"].xen-slider::-moz-range-progress {
+    block-size: var(--slider-track-size);
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-fill-color);
+  }
+
+  input[type="range"].xen-slider::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    border: 2px solid var(--slider-fill-color);
+    border-radius: var(--slider-thumb-radius);
+    background: var(--color-bg);
+  }
+
+  /* Switch control (<input type="checkbox" switch>) */
+  .xen-switch-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-block-size: 44px;
+    cursor: pointer;
+    font-size: var(--text-sm);
+  }
+
+  input[type="checkbox"][switch].xen-switch {
+    appearance: none;
+    position: relative;
+    inline-size: 2.75rem;
+    block-size: 1.5rem;
+    margin: 0;
+    border-radius: 999px;
+    border: 1.5px solid var(--color-border-strong);
+    background: var(--color-raised);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  input[type="checkbox"][switch].xen-switch::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    inline-size: 1.05rem;
+    block-size: 1.05rem;
+    border-radius: 50%;
+    background: var(--color-text);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    input[type="checkbox"][switch].xen-switch {
+      transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+    }
+    input[type="checkbox"][switch].xen-switch::before {
+      transition: translate var(--dur-fast) var(--ease-spring-fallback), background-color var(--dur-fast) ease;
+    }
+  }
+
+  input[type="checkbox"][switch].xen-switch:checked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  input[type="checkbox"][switch].xen-switch:checked::before {
+    translate: 1.22rem 0;
+    background: var(--color-on-accent);
+  }
+
+  @media (forced-colors: active) {
+    input[type="checkbox"][switch].xen-switch:checked {
+      background: Highlight;
+    }
+    input[type="checkbox"][switch].xen-switch::before {
+      background: CanvasText;
+    }
+  }
+
+  /* Custom Checkbox */
+  .xen-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-block-size: 44px;
+    cursor: pointer;
+    font-size: var(--text-sm);
+  }
+
+  input[type="checkbox"].xen-check {
+    --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    border-radius: var(--radius-xs);
+    border: 2px solid var(--color-border-strong);
+    background: var(--color-surface);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  input[type="checkbox"].xen-check::before {
+    content: "";
+    inline-size: 0.78rem;
+    block-size: 0.78rem;
+    background-color: var(--color-on-accent);
+    mask: var(--icon-check) no-repeat center / contain;
+    scale: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    input[type="checkbox"].xen-check::before {
+      transition: scale var(--dur-fast) var(--ease-out);
+    }
+  }
+
+  input[type="checkbox"].xen-check:checked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  input[type="checkbox"].xen-check:checked::before {
+    scale: 1;
+  }
+
+  @media (forced-colors: active) {
+    input[type="checkbox"].xen-check::before {
+      background-color: CanvasText;
+    }
+  }
+
+  /* Customizable <select> (MWG branded-select-styling + fallback) */
+  select.xen-select {
+    min-block-size: 44px;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  @supports (appearance: base-select) {
+    select.xen-select,
+    select.xen-select::picker(select) {
+      appearance: base-select;
+    }
+    select.xen-select {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    select.xen-select::picker(select) {
+      background: var(--color-surface);
+      color: var(--color-text);
+      border: 1.5px solid var(--color-border-strong);
+      border-radius: var(--radius-md);
+      padding: 0.35rem;
+      margin-block-start: 0.25rem;
+      box-shadow: 0 16px 36px rgb(0 0 0 / 0.38);
+    }
+    select.xen-select option {
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-xs);
+      cursor: pointer;
+    }
+    select.xen-select option:focus-visible {
+      background: var(--color-raised);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      select.xen-select option:hover {
+        background: var(--color-raised);
+      }
+    }
+    select.xen-select option:checked {
+      color: var(--color-accent-text);
+      font-weight: 700;
+    }
+  }
+
+  /* Designed Tooltip (popover="hint" + interestfor + CSS Anchor Positioning) */
+  [popover="hint"].xen-tooltip {
+    max-inline-size: min(20rem, 86vw);
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-strong);
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+    pointer-events: auto;
+  }
+
+  @supports (position-area: block-start) {
+    [popover="hint"].xen-tooltip {
+      inset: auto;
+      margin: 0;
+      margin-block-end: 0.45rem;
+      position-area: block-start;
+      position-try-fallbacks: flip-block, flip-inline;
+    }
+  }
+
+  @supports not (position-area: block-start) {
+    [popover="hint"].xen-tooltip {
+      position: fixed;
+      inset: auto 1rem 1rem auto;
+      margin: 0;
+    }
+  }
+
+  @supports not selector(:popover-open) {
+    [popover]:not(.\:popover-open) {
+      display: none;
+    }
+  }
+
+  [popover]:is(:popover-open, .\:popover-open) {
+    display: block;
+  }
+
+  [interestfor] {
+    --interest-delay-start: 0.16s;
+    interest-delay-start: var(--interest-delay-start);
+    --interest-delay-end: 0.1s;
+    interest-delay-end: var(--interest-delay-end);
+  }
+
+  /* Native Modal Dialogs (MWG dialog + prevent-page-scroll-under-modal-dialog) */
+  dialog:modal {
+    overscroll-behavior: contain;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding: 0;
+    box-shadow: 0 28px 80px rgb(0 0 0 / 0.65);
+  }
+
+  dialog::backdrop {
+    background: var(--color-scrim);
+    backdrop-filter: blur(6px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* Accordion (<details> + ::details-content) */
+  .xen-faq-item {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+
+  .xen-faq-item summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 52px;
+    padding: 0.9rem 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .xen-faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .xen-faq-item summary::before {
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex-shrink: 0;
+    background-color: var(--color-accent-text);
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='square'><polyline points='6 9 12 15 18 9'/></svg>") no-repeat center / contain;
+    rotate: -90deg;
+  }
+
+  .xen-faq-item[open] > summary::before {
+    rotate: 0deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .xen-faq-item summary::before {
+      transition: rotate var(--dur-fast) var(--ease-out);
+    }
+  }
+
+  .xen-faq-item::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  .xen-faq-item:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .xen-faq-item::details-content {
+      transition: block-size 280ms var(--ease-out), content-visibility 280ms allow-discrete, display 280ms allow-discrete;
+    }
+  }
+
+  .xen-faq-body {
+    padding: 0 1.25rem 1.25rem 3rem;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+}

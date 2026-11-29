@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Xen: The Zoetrope</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,200..700&family=Mozilla+Text:wght@400..700&family=Datatype:wdth,wght@75..100,400..700&display=block">
+<style>
+/* Brand tokens from landing/DESIGN.md (Signal Matrix). */
+:root{
+  --bg:#0E1315; --carbon:#111619; --surface:#1A1F23; --raised:#292F33; --border:#30363B;
+  --text:#F6FAFC; --muted:#9EA6AB; --accent:#2EE69A; --gold:#D09820; --gold-hi:#F0B93A;
+  --coral:#FF8A70; --sky:#7CC4FF; --lilac:#C9A7FF;
+  --head:"Mozilla Headline",system-ui,sans-serif; --body:"Mozilla Text",system-ui,sans-serif; --mono:"Datatype",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--body)}
+#gl{position:absolute;inset:0}
+#gl canvas{display:block}
+#cam{position:absolute;inset:0;transform-origin:50% 50%}
+.scene{position:absolute;inset:0;opacity:0}
+.a{position:absolute}
+.hl{font-family:var(--head);font-weight:700;letter-spacing:-.035em;line-height:.98;white-space:nowrap}
+.hl .line{display:block;overflow:clip;padding:0 .04em .08em}
+.hl .ch{display:inline-block;will-change:transform}
+.soul{font-family:var(--head);font-weight:300;font-stretch:75%;letter-spacing:-.01em;color:var(--accent)}
+.lab{font-family:var(--mono);font-stretch:85%;text-transform:uppercase;letter-spacing:.12em;font-size:24px;color:var(--muted);white-space:nowrap}
+.mono{font-family:var(--mono);font-stretch:90%;font-variant-numeric:tabular-nums}
+.gold{color:var(--gold-hi)} .em{color:var(--accent)}
+/* reenacted Xen player */
+.win{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 60px 140px rgba(0,0,0,.6),0 0 0 1px rgba(46,230,154,.08)}
+.win .bar{height:46px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--border);font-size:19px;color:var(--muted)}
+.win .bar i{width:13px;height:13px;border-radius:50%;background:var(--raised);display:inline-block}
+.win .bar b{font-weight:500;color:var(--text)}
+.ctrl{height:66px;display:flex;align-items:center;gap:20px;padding:0 22px;border-top:1px solid var(--border);font-size:19px;color:var(--muted)}
+.seek{flex:1;height:6px;border-radius:3px;background:var(--raised);position:relative}
+.seek span{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent)}
+.seek em{position:absolute;top:-4px;width:3px;height:14px;background:var(--gold);border-radius:1px}
+.ovl{position:absolute;left:22px;top:22px;padding:14px 18px;border-radius:10px;background:rgba(10,14,16,.82);border:1px solid rgba(46,230,154,.35);font-family:var(--mono);font-stretch:85%;font-size:22px;line-height:1.5;color:var(--text);white-space:nowrap}
+.ovl .k{color:var(--muted)}
+.panel{background:rgba(26,31,35,.94);border:1px solid var(--border);border-radius:14px;padding:22px 24px;box-shadow:0 40px 100px rgba(0,0,0,.55)}
+.tier{display:flex;align-items:center;gap:14px;height:46px;padding:0 14px;border-radius:10px;font-size:21px;color:var(--muted);white-space:nowrap}
+.tier .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);flex:none}
+.tier.on{background:rgba(46,230,154,.12);color:var(--text)} .tier.on .dot{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 42%,transparent 46%)}
+.tier .m{font-family:var(--mono);font-stretch:85%;font-size:19px;color:var(--accent);width:34px}
+.chip{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--border);font-size:20px;color:var(--muted);background:rgba(26,31,35,.9);white-space:nowrap}
+.chip.on{border-color:var(--accent);color:var(--carbon);background:var(--accent);font-weight:600}
+.pill{position:absolute;height:44px;padding:0 14px;border-radius:9px;background:var(--raised);border:1px solid #3B4247;display:flex;align-items:center;font-size:19px;white-space:nowrap;color:var(--text)}
+.mark{position:absolute;width:3px;border-radius:2px;background:var(--accent)}
+.flag{position:absolute;height:38px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--carbon);font-family:var(--mono);font-stretch:85%;font-size:19px;font-weight:700;display:flex;align-items:center;white-space:nowrap}
+.toast{position:absolute;height:56px;padding:0 20px 0 16px;border-radius:12px;background:rgba(26,31,35,.95);border:1px solid var(--border);display:flex;align-items:center;gap:12px;font-size:22px;white-space:nowrap;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.toast i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.tag{position:absolute;display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:10px;background:rgba(10,14,16,.86);border:1px solid var(--border);font-size:20px;white-space:nowrap}
+.tag i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.tag .mono{font-size:19px}
+#pane{position:absolute;left:0;top:0;border-radius:22px;pointer-events:none;opacity:0;transform-origin:50% 50%}
+#grain{position:absolute;inset:-60px;opacity:.07;pointer-events:none;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 55%,rgba(0,0,0,.55) 100%)}
+svg.word{overflow:visible}
+.cen{width:100%;text-align:center}
+</style>
+</head>
+<body>
+<div id="stage"><div id="gl"></div><div id="cam"></div><div id="pane"></div><div id="grain"></div><div id="vig"></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+/* ============================================================ engine */
+const Q = new URLSearchParams(location.search), W = +Q.get('w') || 1920, H = +Q.get('h') || 1080;
+const stage = document.getElementById('stage'), cam = document.getElementById('cam'), glHost = document.getElementById('gl');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const U = Math.min(W, H) / 1080;
+let TL;
+const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, s, d) => clamp((t - s) / d);
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 4);
+const eIn = (x) => Math.pow(clamp(x), 3);
+const eIO = (x) => { x = clamp(x); return x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2; };
+const eSine = (x) => .5 - .5 * Math.cos(Math.PI * clamp(x));
+const spring = (dt, f = 2.2, z = .38) => dt <= 0 ? 0 : 1 - Math.exp(-z * f * 2 * Math.PI * dt) * Math.cos(f * Math.sqrt(1 - z * z) * 2 * Math.PI * dt);
+const S = (el, o) => {
+  el.style.transform = `translate(${(o.x || 0) * U}px,${(o.y || 0) * U}px) scale(${o.s ?? 1}${o.sy !== undefined ? ',' + o.sy : ''}) rotate(${o.r || 0}deg)`;
+  if (o.o !== undefined) el.style.opacity = o.o;
+};
+const STEP = 12;                                   // Act 1 lives at 12 fps; Xen arrives at 8 s and the film goes continuous
+const stepT = (t) => t < 8 ? Math.floor(t * STEP) / STEP : t;
+function rand(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- kinetic headline: letters rise out of a mask while their width interpolates 75 -> 100 (the 'in-between' as type) */
+function hl(lines, { size = 120, cls = '' } = {}) {
+  const el = $(`<div class="a hl ${cls}" style="font-size:${size * U}px"></div>`);
+  lines.forEach(l => {
+    const line = document.createElement('span'); line.className = 'line';
+    const [txt, c] = Array.isArray(l) ? l : [l, ''];
+    if (c) line.classList.add(...c.split(' '));
+    [...txt].forEach(ch => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = ch === ' ' ? ' ' : ch; line.append(s); });
+    el.append(line);
+  });
+  return el;
+}
+function reveal(el, t, start, { stagger = .022, dur = .7, stepped = false, out = null } = {}) {
+  const tt = stepped ? stepT(t) : t;
+  let i = 0;
+  el.querySelectorAll('.ch').forEach((s) => {
+    const k = eOut(P(tt, start + i * stagger, dur));
+    let y = (1 - k) * 115, o = clamp(k * 3);
+    if (out !== null) { const q = eIn(P(tt, out + i * stagger * .5, .45)); y -= q * 115; }
+    s.style.transform = `translateY(${y}%)`; s.style.opacity = o;
+    s.style.fontStretch = (75 + 25 * eIO(P(tt, start + i * stagger + .08, dur * 1.1))) + '%';
+    i++;
+  });
+}
+
+/* ---------- the film's 'footage': a procedural scene (dusk ridges, a gold sun, a moving orb). Original, no licences. */
+const STARS = (() => { const r = rand(11); return Array.from({ length: 70 }, () => [r(), r() * .45, .4 + r() * 1.2]); })();
+const ridge = (x, a, f, ph) => a * (Math.sin(x * f + ph) * .55 + Math.sin(x * f * 2.3 + ph * 1.7) * .28 + Math.sin(x * f * 5.1 + ph * .3) * .12);
+function paint(ctx, w, h, p, { sub = null } = {}) {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#071A20'); g.addColorStop(.42, '#0F3D3E'); g.addColorStop(.62, '#5E5A2E'); g.addColorStop(.7, '#C98E22');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(246,250,252,.8)';
+  STARS.forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x * w, y * h, r * w / 960, 0, 7); ctx.fill(); });
+  // sun
+  const sx = w * .7, sy = h * .66, sr = h * .1;
+  const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 3.2);
+  sg.addColorStop(0, 'rgba(255,214,120,.95)'); sg.addColorStop(.3, 'rgba(240,185,58,.45)'); sg.addColorStop(1, 'rgba(240,185,58,0)');
+  ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#FFD98A'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+  // ridges
+  [['#163C3A', .6, 6, 1.0, .07], ['#0D2628', .7, 9, 2.4, .08], ['#071517', .82, 13, 4.1, .07]].forEach(([c, base, f, ph, a]) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, h);
+    for (let i = 0; i <= 96; i++) { const x = i / 96; ctx.lineTo(x * w, h * (base - ridge(x, a, f, ph))); }
+    ctx.lineTo(w, h); ctx.fill();
+  });
+  // orb on an arc
+  const ox = w * (.1 + .8 * p), oy = h * (.72 - .52 * Math.sin(Math.PI * p)), or = h * .045;
+  const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, or * 5);
+  og.addColorStop(0, 'rgba(46,230,154,.75)'); og.addColorStop(.4, 'rgba(46,230,154,.18)'); og.addColorStop(1, 'rgba(46,230,154,0)');
+  ctx.fillStyle = og; ctx.fillRect(ox - or * 5, oy - or * 5, or * 10, or * 10);
+  ctx.fillStyle = '#F6FAFC'; ctx.beginPath(); ctx.arc(ox, oy, or, 0, 7); ctx.fill();
+  if (sub) {   // subtitles render after scaling, so they stay crisp
+    ctx.font = `600 ${h * .062}px "Mozilla Text"`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.lineWidth = h * .012; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(sub, w / 2, h * .92);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(sub, w / 2, h * .92);
+  }
+}
+
+/* ============================================================ 3D: a filmstrip of 60 glass frames that bends into a zoetrope */
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.setClearColor(0x0B1012, 1);
+glHost.append(renderer.domElement);
+const glCanvas = renderer.domElement;
+const ring = new THREE.Scene(); ring.fog = new THREE.Fog(0x0B1012, 40, 150);
+const camR = new THREE.PerspectiveCamera(40, W / H, .1, 400);
+const N = 60, SW = 3.2, SH = 1.8, GAP = 3.45, L = N * GAP, R = L / (2 * Math.PI);
+const ORIG = new Set(Array.from({ length: 24 }, (_, k) => Math.round(k * (N - 1) / 23)));
+const ORIG_LIST = [...ORIG];
+const plane = new THREE.PlaneGeometry(SW, SH), edgeG = new THREE.EdgesGeometry(plane);
+const sheenTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 144; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 256, 144); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(.35, 'rgba(255,255,255,0)'); g.addColorStop(.6, 'rgba(255,255,255,0)'); g.addColorStop(.62, 'rgba(255,255,255,.08)'); g.addColorStop(.7, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 144); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function slab(p, rim, size = 384) {
+  const c = document.createElement('canvas'); c.width = size; c.height = Math.round(size * 9 / 16);
+  const ctx = c.getContext('2d'); paint(ctx, c.width, c.height, p);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
+  const sh = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: sheenTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sh.position.z = .01;
+  const e = new THREE.LineSegments(edgeG, new THREE.LineBasicMaterial({ color: rim, transparent: true }));
+  e.scale.set(1.012, 1.02, 1);
+  g.add(m, sh, e); g.userData = { m, sh, e, ctx, tex, canvas: c };
+  return g;
+}
+const strip = Array.from({ length: N }, (_, j) => { const g = slab(j / N, ORIG.has(j) ? 0xF6FAFC : 0x2EE69A); g.userData.orig = ORIG.has(j); ring.add(g); return g; });
+function setOpacity(g, o) { g.visible = o > .002; g.userData.m.material.opacity = o; g.userData.sh.material.opacity = o; g.userData.e.material.opacity = Math.min(1, o * 1.2); }
+// bend: curvature 0 (straight strip) -> 1/R (closed ring); 'spin' slides frames along the curve
+function placeStrip(curl, spin) {
+  const kap = curl / R;
+  strip.forEach((g, j) => {
+    let s = (j - (N - 1) / 2) * GAP + spin;
+    if (curl > .999) s = ((s + L / 2) % L + L) % L - L / 2;
+    if (kap < 1e-6) { g.position.set(s, 0, 0); g.rotation.set(0, 0, 0); }
+    else { g.position.set(Math.sin(kap * s) / kap, 0, -(1 - Math.cos(kap * s)) / kap); g.rotation.set(0, kap * s, 0); }
+  });
+}
+// party scene: five people, one frame each, out of sync -> in sync
+const party = new THREE.Scene();
+const camP = new THREE.PerspectiveCamera(40, W / H, .1, 200);
+const PEOPLE = [
+  { name: 'You', role: 'host', color: '#2EE69A', off: 0, pos: [0, 0, -1], rot: [0, 0, 0] },
+  { name: 'Sam', color: '#F0B93A', off: .412, pos: [-5.0, 1.9, -4], rot: [.08, .35, -.05] },
+  { name: 'Ria', color: '#FF8A70', off: -.18, pos: [5.4, 2.1, -5], rot: [-.06, -.4, .06] },
+  { name: 'Kai', color: '#7CC4FF', off: 1.4, pos: [-4.6, -2.7, -3], rot: [-.1, .3, .04] },
+  { name: 'Noor', color: '#C9A7FF', off: -.06, pos: [5.0, -2.5, -2.5], rot: [.1, -.32, -.03] },
+];
+PEOPLE.forEach((p, i) => { p.g = slab(0, new THREE.Color(p.color), 512); p.g.scale.setScalar(1.25); party.add(p.g); });
+
+/* ============================================================ custom lettering: XEN built from Xen's own mark
+   X = the two chevrons + gold diamond of the app icon; E = three stacked frames; N = two frames and the motion between them */
+function wordmark(id) {
+  const el = $(`<svg class="a word" id="${id}" viewBox="0 0 620 200" width="${620 * U}" height="${200 * U}">
+    <g class="X">
+      <path class="cl" d="M14 12 L96 100 L14 188" fill="none" stroke="#F6FAFC" stroke-width="34" stroke-linecap="butt" stroke-linejoin="miter"/>
+      <path class="cr" d="M190 12 L108 100 L190 188" fill="none" stroke="#2EE69A" stroke-width="34" stroke-linecap="butt" stroke-linejoin="miter"/>
+      <rect class="dm" x="91" y="89" width="22" height="22" fill="#D09820" transform="rotate(45 102 100)"/>
+      <circle class="wave" cx="102" cy="100" r="10" fill="none" stroke="#F0B93A" stroke-width="3"/>
+    </g>
+    <g class="E">
+      <rect x="232" y="12" width="34" height="176" fill="#F6FAFC"/>
+      <rect class="e0" x="232" y="12" width="140" height="36" rx="3" fill="#F6FAFC"/>
+      <rect class="e1" x="232" y="82" width="118" height="36" rx="3" fill="#2EE69A"/>
+      <rect class="e2" x="232" y="152" width="140" height="36" rx="3" fill="#F6FAFC"/>
+    </g>
+    <g class="N">
+      <rect class="n0" x="414" y="12" width="34" height="176" fill="#F6FAFC"/>
+      <rect class="n1" x="572" y="12" width="34" height="176" fill="#F6FAFC"/>
+      <polygon class="nd" points="414,12 452,12 606,188 568,188" fill="#2EE69A"/>
+    </g>
+  </svg>`);
+  return el;
+}
+function drawWord(svg, t, t0, { fast = 1 } = {}) {
+  const d = (x) => (t - t0) * fast - x;
+  const q = (s) => svg.querySelector(s);
+  const kL = spring(d(0), 1.6, .42), kD = spring(d(.22), 2.4, .3);
+  q('.cl').setAttribute('transform', `translate(${(1 - kL) * -260} 0)`); q('.cl').style.opacity = clamp(d(0) * 4);
+  q('.cr').setAttribute('transform', `translate(${(1 - kL) * 260} 0)`); q('.cr').style.opacity = clamp(d(0) * 4);
+  q('.dm').setAttribute('transform', `translate(102 100) rotate(${45 + (1 - kD) * 180}) scale(${Math.max(.001, kD)}) translate(-102 -100)`);
+  const w = P(d(.22), 0, .9); q('.wave').setAttribute('r', 10 + eOut(w) * 150); q('.wave').style.opacity = (1 - w) * .9 * (d(.22) > 0);
+  ['.e0', '.e1', '.e2'].forEach((c, i) => { const k = spring(d(.3 + i * .08), 2, .45); q(c).setAttribute('transform', `translate(${(1 - k) * 220} 0)`); q(c).style.opacity = clamp(k * 2); });
+  q('.E rect').style.opacity = clamp(d(.3) * 4); q('.E rect').setAttribute('transform', `translate(0 ${(1 - eOut(P(d(.3), 0, .5))) * 40})`);
+  const kn = eOut(P(d(.45), 0, .55)), kn2 = eOut(P(d(.55), 0, .55));
+  q('.n0').setAttribute('transform', `translate(0 ${(1 - kn) * 200})`); q('.n0').style.opacity = clamp(kn * 3);
+  q('.n1').setAttribute('transform', `translate(0 ${(1 - kn2) * -200})`); q('.n1').style.opacity = clamp(kn2 * 3);
+  const kd = eIO(P(d(.7), 0, .6));       // the diagonal pours from frame A to frame B
+  q('.nd').setAttribute('points', `414,12 ${414 + 38 + 154 * kd * 0},12 ${452 + 154 * kd},${12 + 176 * kd} ${414 + 154 * kd},${12 + 176 * kd}`);
+  q('.nd').style.opacity = kd > .001 ? 1 : 0;
+}
+
+/* ============================================================ scenes */
+const scenes = [];
+function scene(html = '') { const el = $(`<div class="scene">${html}</div>`); cam.append(el); scenes.push(el); return el; }
+function add(sc, el, x, y) { el.style.left = x * U + 'px'; el.style.top = y * U + 'px'; sc.append(el); return el; }
+
+// S0 (0-4) hook: the deck of 24 still frames, counting, stepped
+const s0 = scene();
+const lab0 = add(s0, $(`<div class="a lab">One second of film</div>`), 110, 120);
+const cnt0 = add(s0, $(`<div class="a mono" style="font-size:${300 * U}px;font-weight:700;line-height:.8;letter-spacing:-.04em">01</div>`), 1300, 640);
+const cntL = add(s0, $(`<div class="a hl" data-overlap-ok style="font-size:${64 * U}px;font-weight:500">frames a second</div>`), 1310, 905);
+const h0 = add(s0, hl(['Film is just', ['24 stills a second.', '']], { size: 118 }), 104, 170);
+// S1 (4-8): the gap
+const s1 = scene();
+const h1 = add(s1, hl(['And between them?'], { size: 96, cls: 'cen' }), 0, 390); h1.dataset.overlapOk = '';
+const h1b = add(s1, hl([['Nothing.', 'gold']], { size: 150, cls: 'cen' }), 0, 500);
+// S2 (8-11.5): Xen pours the missing frames
+const s2 = scene();
+const lab2 = add(s2, $(`<div class="a lab" style="text-align:center;width:${W}px">frames per second</div>`), 0, 150);
+const cnt2 = add(s2, $(`<div class="a mono" style="width:${W}px;text-align:center;font-size:${120 * U}px;font-weight:700;letter-spacing:-.02em;line-height:1">24 <span class="em">→</span> 60</div>`), 0, 196);
+const word2 = add(s2, wordmark('w2'), (W / U - 620) / 2, 420);
+word2.style.transformOrigin = '50% 50%'; word2.style.transform = 'scale(1.25)';
+const tag2 = add(s2, hl([['plays the frames in between.', '']], { size: 76, cls: 'cen' }), 0, 760);
+// S3 (11.5-17): frame generation in the player
+const s3 = scene();
+const h3 = add(s3, hl(['Frame', 'generation.'], { size: 118 }), 104, 210);
+const s3soul = add(s3, $(`<div class="a soul" style="font-size:${64 * U}px">24 in. 60 out.</div>`), 110, 480);
+const win3 = add(s3, $(`<div class="a win" style="width:${1040 * U}px">
+   <div class="bar"><i></i><i></i><i></i><b>Xen</b> · [Group] Show - 07 [1080p].mkv</div>
+   <div style="position:relative;height:${585 * U}px"><canvas width="1040" height="585" style="width:100%;height:100%;display:block"></canvas>
+     <div class="ovl"><div class="l0"></div><div class="l1"></div><div class="l2"></div><div class="l3"></div><svg class="pace" width="380" height="44" style="display:block;margin-top:6px"><polyline fill="none" stroke="#2EE69A" stroke-width="2"/></svg></div></div>
+   <div class="ctrl"><span style="color:var(--text);font-size:24px">❚❚</span><span class="mono">12:40</span><div class="seek"><span style="width:53%"></span><em style="left:8%"></em><em style="left:46%"></em><em style="left:91%"></em></div><span class="mono">23:52</span><span class="em mono">FG</span></div>
+ </div>`), 790, 170);
+win3.style.transformOrigin = '0% 50%';
+const vid3 = win3.querySelector('canvas'), vctx3 = vid3.getContext('2d');
+const tiers3 = add(s3, $(`<div class="a panel" style="width:${440 * U}px">
+   <div class="lab" style="font-size:19px;margin:0 0 12px 4px">Frame generation · tier</div>
+   <div class="tier"><span class="dot"></span><span class="m">T0</span>Blend</div>
+   <div class="tier"><span class="dot"></span><span class="m">T1</span>Optical flow</div>
+   <div class="tier"><span class="dot"></span><span class="m">T2</span>AI · RIFE</div>
+   <div class="tier"><span class="dot"></span><span class="m">T3</span>CPU fallback</div>
+ </div>`), 110, 612);
+// S4 (17-23): two-point subtitle sync
+const s4 = scene();
+const h4 = add(s4, hl(['Two marks.'], { size: 118 }), 104, 120);
+const s4soul = add(s4, $(`<div class="a soul" style="font-size:${60 * U}px">Offset and drift, both fixed.</div>`), 110, 262);
+const form4 = add(s4, $(`<div class="a panel mono" style="font-size:${30 * U}px;line-height:1.55;width:${640 * U}px">
+  <div class="lab" style="font-size:19px;margin-bottom:6px">Sync · two pairs</div>
+  <div>new_time = <span class="em">a</span> · old_time + <span class="gold">b</span></div>
+  <div class="vals" style="color:var(--muted)">a = <span class="em va">1.0000</span>   b = <span class="gold vb">+0.0 s</span></div></div>`), 1170, 120);
+const tl4 = add(s4, $(`<div class="a" style="width:${1700 * U}px;height:${430 * U}px"></div>`), 110, 520);
+const SPEECH = [1.2, 3.4, 5.9, 8.1, 10.6, 12.9, 15.2, 17.8, 20.1, 22.6];   // minutes in a 24-minute episode (demo)
+const LINES = ['Wait.', 'Hear that?', 'The signal.', 'Again?', 'Every night.', 'Same time.', 'Follow it.', 'Now!', 'Too late.', 'Run.'];
+const A0 = 25 / 23.976, B0 = .4;       // subtitles timed for 25 fps: drift + 24 s offset
+const X4 = (m) => m / 24 * 1700 * U;
+tl4.innerHTML = `<div class="ruler" style="position:absolute;left:0;right:0;top:${360 * U}px;height:${40 * U}px"></div>
+  <svg class="wave" width="${1700 * U}" height="${150 * U}" style="position:absolute;left:0;top:${190 * U}px"></svg>`;
+for (let m = 0; m <= 24; m += 4) tl4.querySelector('.ruler').append($(`<div class="mono" style="position:absolute;left:${X4(m) - (m === 24 ? 60 : m === 0 ? 0 : 30) * U}px;top:0;font-size:${19 * U}px;color:var(--muted)">${String(m).padStart(2, '0')}:00</div>`));
+{ const r = rand(5), svg = tl4.querySelector('.wave'); let d = '';
+  for (let i = 0; i < 1700 / 7; i++) { const m = i * 7 / 1700 * 24; let a = .06 + r() * .06; SPEECH.forEach(s => { const z = (m - s) / .32; a += Math.exp(-z * z) * (.55 + r() * .4); });
+    const hh = Math.min(1, a) * 140 * U; d += `<rect x="${i * 7 * U}" y="${(75 * U - hh / 2)}" width="${4 * U}" height="${hh}" rx="${2 * U}" fill="${a > .3 ? '#2EE69A' : '#3B4247'}" opacity="${a > .3 ? .85 : 1}"/>`; }
+  svg.innerHTML = d; }
+const pills4 = LINES.map((l, i) => { const p = $(`<div class="pill">${l}</div>`); tl4.append(p); return p; });
+const markA = $(`<div class="mark"></div>`), markB = $(`<div class="mark"></div>`); tl4.append(markA, markB);
+const flagA = $(`<div class="flag">A · voice ↔ line</div>`), flagB = $(`<div class="flag">B · voice ↔ line</div>`); tl4.append(flagA, flagB);
+const sync4 = $(`<div class="chip" style="position:absolute">Sync</div>`); tl4.append(sync4);
+// S5 (23-28): upscaling A/B
+const s5 = scene();
+const h5 = add(s5, hl(['720p in.', ['1440p out.', 'em']], { size: 118 }), 104, 230);
+const s5soul = add(s5, $(`<div class="a soul" style="font-size:${52 * U}px;color:var(--muted)">Upscaled before subtitles,<br>so the text stays sharp.</div>`), 110, 520);
+const fr5 = add(s5, $(`<div class="a" style="width:${1100 * U}px;height:${619 * U}px;border-radius:14px;overflow:hidden;border:1px solid var(--border);box-shadow:0 60px 140px rgba(0,0,0,.6)">
+   <canvas width="1100" height="619" style="width:100%;height:100%;display:block"></canvas>
+   <div class="div" style="position:absolute;top:0;bottom:0;width:3px;background:var(--accent)"><div style="position:absolute;top:50%;left:-21px;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 6px rgba(46,230,154,.25)"></div></div>
+   <div class="chip cl" style="position:absolute;left:18px;top:18px;background:rgba(10,14,16,.85)">720p · source</div>
+   <div class="chip cr" style="position:absolute;right:18px;top:18px;background:rgba(10,14,16,.85);color:var(--text)">1440p · FSRCNNX</div>
+ </div>`), 700, 170);
+const cv5 = fr5.querySelector('canvas'), c5 = cv5.getContext('2d');
+const low5 = document.createElement('canvas'); low5.width = 176; low5.height = 99;
+const hi5 = document.createElement('canvas'); hi5.width = 1100; hi5.height = 619;
+const PRESETS = ['Off', 'Light', 'Balanced', 'Anime', 'High Quality', 'Pixel Art'];
+const chips5 = add(s5, $(`<div class="a" style="display:flex;gap:${12 * U}px">${PRESETS.map(p => `<div class="chip">${p}</div>`).join('')}</div>`), 700, 830);
+// S6 (28-35): watch parties
+const s6 = scene();
+const h6 = add(s6, hl(['Watch together.'], { size: 110 }), 104, 112);
+const s6soul = add(s6, $(`<div class="a soul" style="font-size:${56 * U}px">No server. No account.</div>`), 110, 244);
+const tags6 = PEOPLE.map(p => { const el = $(`<div class="tag"><i style="background:${p.color}"></i><b style="font-weight:600">${p.name}</b><span class="mono off"></span></div>`); s6.append(el); return el; });
+const toast6a = add(s6, $(`<div class="toast"><i style="background:#F0B93A"></i><b>Sam</b>&nbsp;paused</div>`), 110, 880);
+const toast6b = add(s6, $(`<div class="toast"><i style="background:#FF8A70"></i><b>Ria</b>&nbsp;jumped to <span class="mono em">12:40</span></div>`), 110, 952);
+const REACT = ['♥', '★', '♥', '✦', '♥', '★', '✦', '♥', '★', '♥', '✦', '♥'].map((g, i) => { const el = $(`<div class="a" data-overlap-ok style="font-size:${(44 + (i % 3) * 14) * U}px;color:${PEOPLE[i % 5].color};text-shadow:0 0 24px ${PEOPLE[i % 5].color}">${g}</div>`); s6.append(el); return el; });
+const sweep6 = $(`<div class="a" style="top:0;height:${H}px;width:${260 * U}px;background:linear-gradient(90deg,transparent,rgba(46,230,154,.22),rgba(246,250,252,.28),rgba(46,230,154,.22),transparent);mix-blend-mode:screen;transform:skewX(-18deg)"></div>`); s6.append(sweep6);
+const note6 = add(s6, $(`<div class="a lab" style="font-size:20px">sync target · within 100 ms</div>`), 110, 820);
+// S7 (35-40): end card
+const s7 = scene();
+const word7 = add(s7, wordmark('w7'), (W / U - 620) / 2, 300);
+word7.style.transformOrigin = '50% 50%'; word7.style.transform = 'scale(1.25)';
+const tag7 = add(s7, hl(['Play the frames in between.'], { size: 70, cls: 'cen' }), 0, 640);
+const plat7 = add(s7, $(`<div class="a lab" style="width:${W}px;text-align:center;color:var(--text)">GPU-first video player · Windows · Linux · macOS</div>`), 0, 790);
+const fine7 = add(s7, $(`<div class="a" style="width:${W}px;text-align:center;font-size:${19 * U}px;color:var(--muted)">Product UI reenacted from the Xen specification.</div>`), 0, 1000);
+
+// centre helper (after fonts)
+function centerX(el) { el.style.left = ((W - el.getBoundingClientRect().width) / 2) + 'px'; }
+
+/* ============================================================ the transition: we fly through a glass frame into the next scene */
+const paneEl = document.getElementById('pane');
+paneEl.style.width = W + 'px'; paneEl.style.height = H + 'px';
+function pane(t, at) {
+  const a = P(t, at - .4, .4), b = P(t, at, .5);
+  if (a <= 0 || b >= 1) return false;
+  let s, fill;
+  if (t < at) { s = lerp(.06, 1, eIn(a)); fill = .35 + .65 * eIn(a); }
+  else { s = 1 + 2.6 * eOut(b); fill = 1 - eOut(P(t, at, .32)); }
+  paneEl.style.opacity = 1;
+  paneEl.style.transform = `scale(${s})`;
+  paneEl.style.border = `${Math.max(2, 5 / s)}px solid rgba(46,230,154,${t < at ? .95 : 1 - b})`;
+  paneEl.style.background = `linear-gradient(125deg, rgba(40,58,60,${fill}) 0%, rgba(14,19,21,${fill}) 38%, rgba(14,19,21,${fill}) 62%, rgba(46,230,154,${fill * .25}) 100%)`;
+  paneEl.style.boxShadow = `0 0 ${80 / s}px rgba(46,230,154,${.35 * (1 - b)})`;
+  return true;
+}
+
+/* ============================================================ render(t) */
+const vec = new THREE.Vector3();
+function project(obj, x, y, c) { vec.set(x, y, 0); obj.localToWorld(vec); vec.project(c); return [(vec.x * .5 + .5) * W, (-vec.y * .5 + .5) * H]; }
+function camAt(c, p, l) { c.position.set(...p); c.lookAt(...l); }
+const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+
+function render3D(t) {
+  const ts = stepT(t);
+  if (t >= 28 && t < 35) return renderParty(t);
+  // strip visibility
+  strip.forEach((g, j) => {
+    let o;
+    if (g.userData.orig) { const k = ORIG_LIST.indexOf(j); o = ts >= k / STEP ? 1 : 0; g.scale.set(1, 1, 1); }
+    else { const d = t - 8 - Math.abs(j - 29.5) * .012; const k = spring(d, 1.8, .45); o = clamp(d * 5); g.scale.set(1, Math.max(.001, k), 1); }
+    setOpacity(g, o * (t > 11.5 && t < 35 ? .9 : 1));
+  });
+  const curl = eIO(P(t, 8.6, 1.8));
+  const spin = t > 10 ? (t - 10) * 3.4 + (t > 35 ? (t - 35) * 2.5 : 0) : 0;
+  placeStrip(curl, curl > .999 ? spin : 0);
+  // camera path
+  const RC = [0, -2, -R];
+  let p, l;
+  if (t < 2) { const k = eIO(ts / 2); p = mix3([-103.2, .25, 3.4], [-108, 2.2, 7.5], k); l = mix3([-99.2, 0, 0], [-80, 0, 0], k); }
+  else if (t < 4) { const k = eIO((ts - 2) / 2); p = mix3([-108, 2.2, 7.5], [-60, 1.4, 8.5], k); l = mix3([-80, 0, 0], [-30, 0, 0], k); }
+  else if (t < 8) { const k = eIO(P(ts, 4, 2.4)); p = mix3([-60, 1.4, 8.5], [0, 0, 8.2], k); l = mix3([-30, 0, 0], [0, 0, 0], k); }
+  else { const k = eIO(P(t, 8.25, 2.3)); p = mix3([0, 0, 8.2], [0, 22, 46], k); l = mix3([0, 0, 0], RC, eIO(P(t, 8.4, 2.1)));
+         if (t > 10.55) { const w = (t - 10.55) * .05; p = [Math.sin(w) * 46 * .25, 22 - Math.sin(w * .7) * 3, 46 - (1 - Math.cos(w)) * 4]; } }
+  if (t >= 35) { const k = eOut(P(t, 35, 2.5)); p = [0, lerp(30, 20, k), lerp(70, 50, k)]; l = [0, lerp(4, -1, k), -R]; }
+  camAt(camR, p, l);
+  renderer.render(ring, camR);
+  // depth treatment: behind the proofs the zoetrope is a soft, dim background
+  let blur = 0, op = 1;
+  if (t >= 11.5 && t < 28) { blur = 5; op = t >= 17 && t < 23 ? .4 : .55; }
+  if (t >= 35) { blur = lerp(10, 3, eOut(P(t, 35, 1.5))); op = lerp(.35, .95, eOut(P(t, 35, 1.2))); }
+  if (t >= 10.2 && t < 11.5) { blur = 4 * eIO(P(t, 10.2, 1.2)); op = 1 - .45 * eIO(P(t, 10.2, 1.2)); }
+  glCanvas.style.filter = blur ? `blur(${blur * U}px)` : 'none'; glCanvas.style.opacity = op;
+}
+
+let tagsVisible = 0;
+function renderParty(t) {
+  const tc = t - 28;
+  const align = eIO(P(t, 30.4, 1.2));
+  const kc = eIO(P(t, 30.4, 1.4));
+  const orb = eIO(P(t, 31.2, 3.8)) * .55, bx = lerp(-4.6, -.9, kc), bz = lerp(16, 9.6, kc) - tc * .08;
+  camAt(camP, [bx + Math.sin(orb) * bz * .9, lerp(1.0, .3, kc) + Math.sin(orb) * 1.6, Math.cos(orb) * bz], [bx * (1 - orb * 1.2), lerp(1.0, .3, kc), 0]);
+  camP.updateMatrixWorld();
+  PEOPLE.forEach((p, i) => {
+    // offsets converge: small ones by gentle speed change (±5 %), Kai's 1.4 s by a hard seek at 30.0
+    let off = p.off;
+    if (p.name === 'Kai') off = t < 30 ? 1.4 : .09 * (1 - eIO(P(t, 30.2, 1.0)));
+    else off = p.off * (1 - eIO(P(t, 29.7, 1.5)));
+    p.cur = off;
+    const u = (tc + off + 5) / 2.6 % 1;
+    const ud = p.g.userData; paint(ud.ctx, ud.canvas.width, ud.canvas.height, u); ud.tex.needsUpdate = true;
+    const enter = eOut(P(t, 28.15 + i * .1, .9));
+    const stack = [i * .16 - .32, -i * .1 + .2, -i * .22];
+    const pos = mix3(p.pos, stack, align), rot = mix3(p.rot, [0, 0, 0], align);
+    const bob = (1 - align) * Math.sin(t * 1.3 + i * 1.7) * .25;
+    p.g.position.set(pos[0], pos[1] - (1 - enter) * 1.5 + bob, pos[2]); p.g.rotation.set(rot[0], rot[1] + (1 - align) * Math.sin(t * .9 + i) * .08, rot[2]);
+    setOpacity(p.g, enter); p.g.updateMatrixWorld(true);
+    // tag above each frame
+    const [sx, sy] = project(p.g, -SW / 2, SH / 2, camP);
+    const tag = tags6[i];
+    const ms = Math.round(off * 1000);
+    const synced = Math.abs(ms) < 40;
+    tag.querySelector('.off').textContent = p.role === 'host' ? 'host' : synced ? 'in sync' : (ms > 0 ? '+' : '−') + Math.abs(ms) + ' ms';
+    tag.querySelector('.off').style.color = p.role === 'host' || synced ? 'var(--accent)' : Math.abs(ms) > 1000 ? 'var(--coral)' : 'var(--gold-hi)';
+    const ta = eOut(P(t, 28.5 + i * .25, .5));
+    // once stacked, tags line up in a column to the right of the stack
+    const [cx, cy] = [lerp(sx, 1520 * U, align), lerp(sy - 52 * U, (360 + i * 64) * U, align)];
+    tag.style.left = cx + 'px'; tag.style.top = cy + 'px'; tag.style.opacity = ta; tag.style.transform = `translateY(${(1 - ta) * 14}px)`;
+  });
+  if (t > 34.4) { const c = eIn(P(t, 34.4, .6)); PEOPLE.forEach((p, i) => { p.g.scale.setScalar(1.25 * (1 - c * .9)); p.g.position.x = lerp(p.g.position.x, -.2, c); }); }
+  else PEOPLE.forEach(p => p.g.scale.setScalar(1.25));
+  renderer.render(party, camP);
+  glCanvas.style.filter = 'none'; glCanvas.style.opacity = 1;
+}
+
+function show(el, on) { el.style.opacity = on ? 1 : 0; el.style.visibility = on ? 'visible' : 'hidden'; }
+let laid = false;
+function layout() {
+  // centre and position text that depends on measured size (once, after fonts)
+  laid = true;
+}
+function render(t) {
+  if (!laid) layout();
+  const cut = TL.scenes, idx = cut.findLastIndex(s => t >= s);
+  scenes.forEach((el, i) => show(el, i === idx));
+  // one continuous breath for the whole film (stepped in Act 1 like everything else)
+  const ts = stepT(t), w = 2 * Math.PI * ts / 13;
+  cam.style.transform = `translate(${Math.sin(w) * 5 * U}px,${Math.cos(w * .7) * 3 * U}px) scale(${1 + .008 * (1 + Math.sin(w * .5))})`;
+  document.getElementById('grain').style.transform = `translate(${Math.floor(rand(Math.floor(t * (t < 8 ? 12 : 24)))() * 60) - 30}px,${Math.floor(rand(Math.floor(t * 24) + 99)() * 60) - 30}px)`;
+  render3D(t);
+  paneEl.style.opacity = 0;
+  TL.panes.forEach(at => pane(t, at));
+
+  if (idx === 0) {
+    const n = Math.min(24, Math.floor(ts * STEP) + 1);
+    cnt0.textContent = String(n).padStart(2, '0');
+    S(cnt0, { o: 1, y: 0 }); lab0.style.opacity = 1;
+    S(cntL, { o: clamp((ts - .25) * 4) });
+    reveal(h0, t, 2.0, { stepped: true, stagger: .03 });
+  }
+  if (idx === 1) {
+    const out = eIn(P(ts, 4, .4));
+    // the counter and headline from S0 are gone; text sits in the gap between frame 12 and 13
+    reveal(h1, t, 5.0, { stepped: true, stagger: .03, out: 7.0 });
+    reveal(h1b, t, 6.0, { stepped: true, stagger: .05, out: 7.1 });
+    h1.style.opacity = 1; h1b.style.opacity = 1;
+  }
+  if (idx === 2) {
+    const kc = eOut(P(t, 8.05, .9));
+    cnt2.innerHTML = `${Math.round(lerp(24, 60, kc))} <span class="em">→</span> 60`;
+    cnt2.innerHTML = `24 <span class="em">→</span> ${Math.round(lerp(24, 60, kc))}`;
+    const ko = eIn(P(t, 9.0, .4));
+    S(cnt2, { o: clamp(P(t, 8.05, .2)) * (1 - ko), y: -ko * 40 }); S(lab2, { o: clamp(P(t, 8.05, .2)) * (1 - ko) });
+    drawWord(word2, t, 9.0);
+    reveal(tag2, t, 10.2, { stagger: .016 });
+  }
+  if (idx === 3) {
+    const k = eOut(P(t, 11.5, 1.1));
+    reveal(h3, t, 11.7);
+    S(s3soul, { o: eOut(P(t, 12.4, .6)), y: (1 - eOut(P(t, 12.4, .6))) * 30 });
+    win3.style.transform = `perspective(${2400 * U}px) translateX(${(1 - k) * 260 * U}px) rotateY(${lerp(-24, -9, k) + Math.sin(t * .6) * 1.2}deg) rotateX(${2 + Math.sin(t * .4) * .8}deg)`;
+    win3.style.opacity = clamp(k * 1.5);
+    // FG off (24 fps, stepped) until T1 is picked at 13.4, then generated frames make it continuous
+    const fgOn = t >= 13.4, u = ((fgOn ? t : Math.floor(t * 24) / 24) - 11.5) / 2.3 % 1;
+    paint(vctx3, 1040, 585, u);
+    const ov = win3.querySelector('.ovl');
+    ov.querySelector('.l0').innerHTML = fgOn ? `<span class="k">24 fps</span> → <span class="em">60 fps</span> <span class="k">(2.5x, FG on)</span>` : `<span class="k">24 fps</span> → 24 fps <span class="k">(FG off)</span>`;
+    const std = eOut(P(t, 14.6, .5));
+    ov.querySelector('.l1').innerHTML = std > 0 ? `<span class="k">generated</span> 60% <span class="k">· frame time</span> 16.7 ms` : '';
+    ov.querySelector('.l2').innerHTML = std > 0 ? `<span class="k">tier</span> T1 optical flow <span class="k">· flow scale</span> 75%` : '';
+    ov.querySelector('.l3').innerHTML = std > 0 ? `<span class="k">decoder</span> NVDEC <span class="k">· upscaler</span> FSRCNNX` : '';
+    ['.l1', '.l2', '.l3'].forEach((c, i) => { const e = ov.querySelector(c); const q = eOut(P(t, 14.6 + i * .1, .45)); e.style.opacity = q; e.style.transform = `translateX(${(1 - q) * -16}px)`; });
+    const pace = ov.querySelector('.pace'); pace.style.display = std > 0 ? 'block' : 'none'; pace.style.opacity = eOut(P(t, 14.9, .5));
+    { let pts = ''; const r = rand(Math.floor(t * 30)); for (let i = 0; i <= 38; i++) pts += `${i * 10},${22 + (r() - .5) * 5} `; pace.querySelector('polyline').setAttribute('points', pts); }
+    const kp = eOut(P(t, 12.0, .8));
+    tiers3.style.opacity = kp; tiers3.style.transform = `translateY(${(1 - kp) * 40 * U}px)`;
+    const sel = t < 12.6 ? -1 : t < 13.4 ? 0 : 1;
+    tiers3.querySelectorAll('.tier').forEach((e, i) => e.classList.toggle('on', i === sel));
+  }
+  if (idx === 4) {
+    reveal(h4, t, 17.2);
+    S(s4soul, { o: eOut(P(t, 17.8, .6)), y: (1 - eOut(P(t, 17.8, .6))) * 30 });
+    const kf = eOut(P(t, 17.5, .7)); S(form4, { o: kf, x: (1 - kf) * 60 });
+    const kt = eOut(P(t, 17.1, .8)); S(tl4, { o: kt, y: (1 - kt) * 50 });
+    const syncK = (i) => eIO(P(t, 20.6 + i * .06, .9));
+    pills4.forEach((p, i) => {
+      const wrong = SPEECH[i] * A0 + B0, k = syncK(i);
+      const m = lerp(wrong, SPEECH[i], k);
+      const w = p.getBoundingClientRect().width;
+      p.style.left = (X4(m) - w / 2) + 'px'; p.style.top = (60 * U) + 'px';
+      const hit = k > .98;
+      p.style.borderColor = hit ? 'var(--accent)' : (i === 1 && t > 19) || (i === 8 && t > 20) ? 'var(--accent)' : '#3B4247';
+      p.style.background = hit ? 'rgba(46,230,154,.16)' : 'var(--raised)';
+      p.style.opacity = eOut(P(t, 17.3 + i * .05, .4));
+    });
+    // marks: voice marks drop on the speech bursts, then the line is picked
+    [[markA, flagA, 1, 18.5, 19.0], [markB, flagB, 8, 19.5, 20.0]].forEach(([mk, fl, i, tv, tl]) => {
+      const kv = eOut(P(t, tv, .4));
+      mk.style.left = X4(SPEECH[i]) + 'px'; mk.style.top = (40 * U) + 'px'; mk.style.height = (310 * kv * U) + 'px'; mk.style.opacity = kv;
+      fl.style.left = (X4(SPEECH[i]) - (i === 8 ? 220 : 0) * U) + 'px'; fl.style.top = (-6 * U) + 'px';
+      const kl = eOut(P(t, tv + .1, .4)); fl.style.opacity = kl; fl.style.transform = `translateY(${(1 - kl) * 14}px)`;
+    });
+    sync4.style.left = (X4(12) - 50 * U) + 'px'; sync4.style.top = (-6 * U) + 'px';
+    const press = Math.exp(-Math.max(0, t - 20.5) * 10) * (t > 20.5);
+    sync4.style.opacity = eOut(P(t, 20.1, .3)); sync4.classList.toggle('on', t > 20.5); sync4.style.transform = `scale(${1 - press * .12})`;
+    const ks = eIO(P(t, 20.6, 1.0));
+    form4.querySelector('.va').textContent = lerp(1, 1 / A0, ks).toFixed(4);
+    const bv = lerp(0, -B0 * 60 / A0, ks); form4.querySelector('.vb').textContent = (bv < 0 ? '−' : '+') + Math.abs(bv).toFixed(1) + ' s';
+  }
+  if (idx === 5) {
+    reveal(h5, t, 23.2);
+    S(s5soul, { o: eOut(P(t, 24.0, .6)), y: (1 - eOut(P(t, 24.0, .6))) * 30 });
+    const kf = eOut(P(t, 23.1, 1.0));
+    fr5.style.transform = `perspective(${2400 * U}px) translateX(${(1 - kf) * 200 * U}px) rotateY(${lerp(-16, -5, kf) + Math.sin(t * .5) * .8}deg)`; fr5.style.opacity = clamp(kf * 1.4);
+    const u = ((t - 23) / 3.2 + .1) % 1;
+    const lc = low5.getContext('2d'); paint(lc, 176, 99, u);
+    const hc = hi5.getContext('2d'); paint(hc, 1100, 619, u);
+    const dx = lerp(.88, .5, eIO(P(t, 23.6, 1.4))) + (t > 25.4 ? (-.22) * eIO(P(t, 25.4, 1.2)) + .14 * eIO(P(t, 26.7, 1.0)) : 0);
+    const X = dx * 1100;
+    c5.imageSmoothingEnabled = false; c5.drawImage(low5, 0, 0, 1100, 619);
+    c5.save(); c5.beginPath(); c5.rect(X, 0, 1100 - X, 619); c5.clip(); c5.drawImage(hi5, 0, 0); c5.restore();
+    // subtitle on top of both halves: rendered after scaling
+    c5.font = `600 ${619 * .058}px "Mozilla Text"`; c5.textAlign = 'center'; c5.lineJoin = 'round'; c5.lineWidth = 7; c5.strokeStyle = 'rgba(0,0,0,.85)';
+    c5.strokeText('Every night.', 550, 619 * .91); c5.fillStyle = '#fff'; c5.fillText('Every night.', 550, 619 * .91);
+    fr5.querySelector('.div').style.left = (X * U - 1.5) + 'px';
+    const sel = t < 24.5 ? 2 : t < 26.0 ? 3 : 4;
+    chips5.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('on', i === sel));
+    fr5.querySelector('.cr').textContent = '1440p · ' + ['', '', 'FSRCNNX', 'Anime4K', 'RAVU'][sel];
+    const kc = eOut(P(t, 23.8, .6)); S(chips5, { o: kc, y: (1 - kc) * 24 });
+  }
+  if (idx === 6) {
+    reveal(h6, t, 28.3);
+    S(s6soul, { o: eOut(P(t, 29.0, .6)), y: (1 - eOut(P(t, 29.0, .6))) * 30 });
+    const kn = eOut(P(t, 31.6, .5)); S(note6, { o: kn, y: (1 - kn) * 16 });
+    const rr = rand(21);
+    REACT.forEach((el, i) => { const t0 = 31.7 + i * .24 + rr() * .15, k = P(t, t0, 2.2), x0 = 820 + rr() * 560, dx = (rr() - .5) * 160;
+      el.style.left = (x0 + dx * k) * U + 'px'; el.style.top = (720 - eOut(k) * 520) * U + 'px';
+      el.style.opacity = k > 0 && k < 1 ? Math.sin(Math.PI * k) : 0; el.style.transform = `scale(${.6 + .6 * eOut(P(t, t0, .4))}) rotate(${(rr() - .5) * 30 * k}deg)`; });
+    const sw = P(t, 31.45, .9); sweep6.style.left = lerp(500, 1800, eIO(sw)) * U + 'px'; sweep6.style.opacity = sw > 0 && sw < 1 ? 1 : 0;
+    [[toast6a, 32.5], [toast6b, 33.5]].forEach(([el, at]) => { const k = spring(t - at, 2.4, .5); el.style.opacity = clamp((t - at) * 6); el.style.transform = `translateX(${(1 - k) * -60 * U}px)`; });
+  }
+  if (idx === 7) {
+    drawWord(word7, t, 34.82, { fast: 1.25 });
+    reveal(tag7, t, 36.2, { stagger: .014 });
+    const kp = eOut(P(t, 37.0, .6)); S(plat7, { o: kp, y: (1 - kp) * 16 });
+    fine7.style.opacity = eOut(P(t, 37.4, .6));
+  }
+}
+(async () => {
+  TL = await (await fetch('timeline.json')).json();
+  const specs = ['700 1em "Mozilla Headline"', '500 1em "Mozilla Headline"', '300 1em "Mozilla Headline"', '400 1em "Mozilla Text"', '600 1em "Mozilla Text"', '700 1em "Datatype"', '400 1em "Datatype"'];
+  await Promise.all(specs.map(s => document.fonts.load(s).catch(() => [])));
+  await document.fonts.ready;
+  const missing = specs.filter(s => !document.fonts.check(s)); if (missing.length) console.warn('missing fonts', missing);
+  window.render = render; render(+Q.get('t') || 0); window.READY = true;
+})();
+</script>
+</body>
+</html>

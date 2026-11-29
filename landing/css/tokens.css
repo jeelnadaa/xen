@@ -1,0 +1,237 @@
+/* ==========================================================================
+   XEN — SIGNAL MATRIX DESIGN TOKENS
+   3-Tier Token Architecture: Primitive -> Semantic -> Component & Surface
+   Palette generated via DENT scripts/palette.py (OKLCH contrast verified)
+   ========================================================================== */
+
+@layer reset, tokens, base, surfaces, components, sections, motion;
+
+@layer tokens {
+  :root {
+    /* Tier 1: Primitive Palette (Signal Matrix) */
+    --p-emerald-50: #E6FEEF;
+    --p-emerald-200: #9FEDC2;
+    --p-emerald-300: #5FDB9E;
+    --p-emerald-400: #2EE69A;
+    --p-emerald-500: #0CA46B;
+    --p-emerald-700: #0C6F48;
+    --p-emerald-800: #015837;
+
+    --p-gold-300: #F5C542;
+    --p-gold-400: #D09820;
+    --p-gold-700: #8B6306;
+
+    --p-neutral-50: #F6FAFC;
+    --p-neutral-100: #EDF2F5;
+    --p-neutral-200: #DEE4E8;
+    --p-neutral-300: #CAD0D5;
+    --p-neutral-400: #9EA6AB;
+    --p-neutral-500: #747B81;
+    --p-neutral-600: #555C61;
+    --p-neutral-700: #3D4348;
+    --p-neutral-800: #292F33;
+    --p-neutral-850: #1F2529;
+    --p-neutral-900: #1A1F23;
+    --p-neutral-950: #111619;
+    --p-surface-light: #FCFEFF;
+
+    /* Semantic Status Primitives */
+    --p-ok-dark: #4ADE80;
+    --p-ok-light: #15803D;
+    --p-warn-dark: #FBBF24;
+    --p-warn-light: #92400E;
+    --p-bad-dark: #FB7185;
+    --p-bad-light: #BE123C;
+
+    /* MANDATORY: Base color-scheme stays light dark; <meta> overrides via :has() */
+    color-scheme: light dark;
+
+    /* Tier 2: Semantic Roles (Default: Light fallback when light-dark() unavailable) */
+    --color-brand: var(--p-emerald-400);
+    --color-bg: var(--p-neutral-50);
+    --color-surface: var(--p-surface-light);
+    --color-raised: var(--p-neutral-100);
+    --color-border: var(--p-neutral-200);
+    --color-border-strong: var(--p-neutral-600);
+    --color-text: var(--p-neutral-950);
+    --color-muted: var(--p-neutral-600);
+    --color-accent: var(--p-emerald-700);
+    --color-on-accent: var(--p-surface-light);
+    --color-accent-text: var(--p-emerald-700);
+    --color-focus: var(--p-emerald-700);
+    --color-second: var(--p-gold-700);
+    --color-ok: var(--p-ok-light);
+    --color-warn: var(--p-warn-light);
+    --color-bad: var(--p-bad-light);
+    --color-scrim: rgb(17 22 25 / 0.58);
+    --color-grid: rgb(17 22 25 / 0.06);
+    --color-glow: rgb(12 111 72 / 0.14);
+
+    /* Built-in Surface Tokens (Match Level) */
+    --tooltip-bg: var(--p-neutral-950);
+    --tooltip-text: var(--p-neutral-50);
+    --scrollbar-thumb: var(--p-neutral-600);
+    --scrollbar-track: var(--p-neutral-100);
+    --control-accent: var(--color-accent);
+    --range-track: var(--p-neutral-300);
+    --range-fill: var(--color-accent);
+    --range-thumb: var(--color-accent);
+    --selection-bg: rgb(12 111 72 / 0.22);
+    --selection-text: var(--p-neutral-950);
+    --caret: var(--color-accent);
+    --placeholder: var(--color-muted);
+    --autofill-ring: var(--color-accent);
+
+    /* Typography */
+    --font-display: "Mozilla Headline", system-ui, -apple-system, sans-serif;
+    --font-sans: "Mozilla Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "Datatype", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Type Scale (max <= 2.5x min so 200% zoom works cleanly) */
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
+    --text-xl: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+    --text-2xl: clamp(1.625rem, 1.35rem + 1.4vw, 2.5rem);
+    --text-3xl: clamp(2.125rem, 1.6rem + 2.4vw, 3.5rem);
+    --text-hero: clamp(3.25rem, 1.6rem + 6.5vw, 7.25rem);
+
+    /* Spacing & Layout */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4.5rem;
+    --space-9: clamp(4.5rem, 3rem + 5vw, 8rem);
+    --container-max: 80rem;
+    --gutter: clamp(1rem, 3.5vw, 3rem);
+
+    /* Shape */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+
+    /* Motion Tokens (Expressive) */
+    --dur-instant: 90ms;
+    --dur-fast: 180ms;
+    --dur-normal: 360ms;
+    --dur-slow: 680ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-spring: linear(
+      0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%,
+      1.017, 1.077, 1.116, 1.128 24.4%, 1.124, 1.106 29.1%, 1.018 38.2%,
+      0.992 43.3%, 0.985 48.2%, 1.002 64.9%, 1
+    );
+    --ease-spring-fallback: cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+
+  /* Fallback for browsers without light-dark() when OS is dark */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: var(--p-neutral-950);
+      --color-surface: var(--p-neutral-900);
+      --color-raised: var(--p-neutral-800);
+      --color-border: #30363B;
+      --color-border-strong: #6A737A;
+      --color-text: var(--p-neutral-50);
+      --color-muted: var(--p-neutral-400);
+      --color-accent: var(--p-emerald-400);
+      --color-on-accent: var(--p-neutral-950);
+      --color-accent-text: var(--p-emerald-400);
+      --color-focus: var(--p-emerald-400);
+      --color-second: var(--p-gold-400);
+      --color-ok: var(--p-ok-dark);
+      --color-warn: var(--p-warn-dark);
+      --color-bad: var(--p-bad-dark);
+      --color-scrim: rgb(5 8 10 / 0.74);
+      --color-grid: rgb(246 250 252 / 0.05);
+      --color-glow: rgb(46 230 154 / 0.14);
+
+      --tooltip-bg: var(--p-neutral-50);
+      --tooltip-text: var(--p-neutral-950);
+      --scrollbar-thumb: #6A737A;
+      --scrollbar-track: var(--p-neutral-900);
+      --range-track: var(--p-neutral-700);
+      --selection-bg: rgb(46 230 154 / 0.25);
+      --selection-text: var(--p-neutral-50);
+    }
+  }
+
+  /* Modern light-dark() resolution synced automatically to color-scheme */
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --color-bg: light-dark(var(--p-neutral-50), var(--p-neutral-950));
+      --color-surface: light-dark(var(--p-surface-light), var(--p-neutral-900));
+      --color-raised: light-dark(var(--p-neutral-100), var(--p-neutral-800));
+      --color-border: light-dark(var(--p-neutral-200), #30363B);
+      --color-border-strong: light-dark(var(--p-neutral-600), #6A737A);
+      --color-text: light-dark(var(--p-neutral-950), var(--p-neutral-50));
+      --color-muted: light-dark(var(--p-neutral-600), var(--p-neutral-400));
+      --color-accent: light-dark(var(--p-emerald-700), var(--p-emerald-400));
+      --color-on-accent: light-dark(var(--p-surface-light), var(--p-neutral-950));
+      --color-accent-text: light-dark(var(--p-emerald-700), var(--p-emerald-400));
+      --color-focus: light-dark(var(--p-emerald-700), var(--p-emerald-400));
+      --color-second: light-dark(var(--p-gold-700), var(--p-gold-400));
+      --color-ok: light-dark(var(--p-ok-light), var(--p-ok-dark));
+      --color-warn: light-dark(var(--p-warn-light), var(--p-warn-dark));
+      --color-bad: light-dark(var(--p-bad-light), var(--p-bad-dark));
+      --color-scrim: light-dark(rgb(17 22 25 / 0.58), rgb(5 8 10 / 0.74));
+      --color-grid: light-dark(rgb(17 22 25 / 0.06), rgb(246 250 252 / 0.05));
+      --color-glow: light-dark(rgb(12 111 72 / 0.14), rgb(46 230 154 / 0.14));
+
+      --tooltip-bg: light-dark(var(--p-neutral-950), var(--p-neutral-50));
+      --tooltip-text: light-dark(var(--p-neutral-50), var(--p-neutral-950));
+      --scrollbar-thumb: light-dark(var(--p-neutral-600), #6A737A);
+      --scrollbar-track: light-dark(var(--p-neutral-100), var(--p-neutral-900));
+      --range-track: light-dark(var(--p-neutral-300), var(--p-neutral-700));
+      --selection-bg: light-dark(rgb(12 111 72 / 0.22), rgb(46 230 154 / 0.25));
+      --selection-text: light-dark(var(--p-neutral-950), var(--p-neutral-50));
+    }
+  }
+
+  /* MWG dark-mode-toggle: reflect <meta name="color-scheme"> back to CSS :root */
+  :root {
+    color-scheme: light dark;
+  }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* High-Contrast mode override (user toggle or OS prefers-contrast: more) */
+  :root[data-contrast="high"] {
+    --color-bg: light-dark(#FFFFFF, #000000);
+    --color-surface: light-dark(#F7FAFC, #050709);
+    --color-raised: light-dark(#E2E8EE, #12181D);
+    --color-border: light-dark(#000000, #FFFFFF);
+    --color-border-strong: light-dark(#000000, #FFFFFF);
+    --color-text: light-dark(#000000, #FFFFFF);
+    --color-muted: light-dark(#111619, #E8F0F5);
+    --color-accent: light-dark(#043D26, #66FFBD);
+    --color-on-accent: light-dark(#FFFFFF, #000000);
+    --color-accent-text: light-dark(#043D26, #66FFBD);
+    --color-focus: light-dark(#000000, #FFE600);
+    --color-second: light-dark(#593C00, #FFE066);
+    --scrollbar-thumb: light-dark(#000000, #FFFFFF);
+    --scrollbar-track: light-dark(#FFFFFF, #000000);
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --color-border: light-dark(#111619, #E5EDF2);
+      --color-border-strong: light-dark(#000000, #FFFFFF);
+      --color-muted: light-dark(#22262A, #D8E0E6);
+      --scrollbar-thumb: light-dark(#000000, #FFFFFF);
+      --scrollbar-track: light-dark(#FFFFFF, #000000);
+    }
+  }
+}

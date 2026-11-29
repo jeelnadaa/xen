@@ -1,0 +1,353 @@
+{
+ "_doc": "Xen launch film 'Through the Letters / Choir'. 120 bpm (beat 0.5 s). Drives composition.html and score_xen.py.",
+ "bpm": 120,
+ "fps": 60,
+ "duration": 26.0,
+ "scenes": [
+  0.0,
+  3.7,
+  7.0,
+  10.5,
+  14.0,
+  19.0,
+  22.5
+ ],
+ "events": {
+  "xLock": 1.0,
+  "inStep": 1.0,
+  "pullOut": 1.5,
+  "eDraw": 2.0,
+  "nDraw": 2.5,
+  "dive1": [
+   3.0,
+   0.7
+  ],
+  "resumeSt": 4.5,
+  "resumeChip": 5.5,
+  "dive2": [
+   6.3,
+   0.7
+  ],
+  "sixty": 8.0,
+  "fpsLock": 7.8,
+  "smoother": 8.2,
+  "compare": 8.8,
+  "sharper": 9.0,
+  "dive3": [
+   9.8,
+   0.7
+  ],
+  "subLate": 10.9,
+  "subSt": 11.0,
+  "markA": 11.5,
+  "markB": 12.0,
+  "subLock": 13.0,
+  "dive4": [
+   13.3,
+   0.7
+  ],
+  "avatar": 14.5,
+  "split": 15.0,
+  "syncLock": 16.5,
+  "react": 16.8,
+  "dive5": [
+   18.3,
+   0.7
+  ],
+  "montage": 19.0,
+  "climax": 22.0,
+  "endLock": 23.0,
+  "tagline": 23.3,
+  "small": 24.0,
+  "still": 24.5
+ },
+ "blur": [
+  [
+   2.95,
+   3.75
+  ],
+  [
+   6.25,
+   7.05
+  ],
+  [
+   9.75,
+   10.55
+  ],
+  [
+   13.25,
+   14.05
+  ],
+  [
+   18.25,
+   19.05
+  ],
+  [
+   21.95,
+   23.05
+  ]
+ ],
+ "sfx": [
+  {
+   "t": 1.0,
+   "kind": "lock",
+   "gain": 1.0
+  },
+  {
+   "t": 2.0,
+   "kind": "tick"
+  },
+  {
+   "t": 2.5,
+   "kind": "tick"
+  },
+  {
+   "t": 3.0,
+   "kind": "dive",
+   "gain": 0.9
+  },
+  {
+   "t": 4.5,
+   "kind": "lock",
+   "gain": 0.6
+  },
+  {
+   "t": 5.5,
+   "kind": "lock",
+   "gain": 0.5
+  },
+  {
+   "t": 6.3,
+   "kind": "dive",
+   "gain": 0.8
+  },
+  {
+   "t": 7.8,
+   "kind": "lock",
+   "gain": 0.6
+  },
+  {
+   "t": 8.0,
+   "kind": "lock",
+   "gain": 0.9
+  },
+  {
+   "t": 8.2,
+   "kind": "lock",
+   "gain": 0.5
+  },
+  {
+   "t": 8.8,
+   "kind": "tick"
+  },
+  {
+   "t": 9.0,
+   "kind": "lock",
+   "gain": 0.5
+  },
+  {
+   "t": 9.8,
+   "kind": "dive",
+   "gain": 0.8
+  },
+  {
+   "t": 11.0,
+   "kind": "lock",
+   "gain": 0.5
+  },
+  {
+   "t": 11.5,
+   "kind": "liquid_drop",
+   "gain": 0.7
+  },
+  {
+   "t": 12.0,
+   "kind": "liquid_drop",
+   "gain": 0.7
+  },
+  {
+   "t": 13.0,
+   "kind": "lock",
+   "gain": 1.0
+  },
+  {
+   "t": 13.3,
+   "kind": "dive",
+   "gain": 0.8
+  },
+  {
+   "t": 14.5,
+   "kind": "glass",
+   "hz": 784,
+   "gain": 0.4
+  },
+  {
+   "t": 15.0,
+   "kind": "glass",
+   "hz": 988,
+   "gain": 0.35
+  },
+  {
+   "t": 15.15,
+   "kind": "glass",
+   "hz": 1175,
+   "gain": 0.35
+  },
+  {
+   "t": 15.3,
+   "kind": "glass",
+   "hz": 1319,
+   "gain": 0.35
+  },
+  {
+   "t": 16.5,
+   "kind": "lock",
+   "gain": 1.0
+  },
+  {
+   "t": 16.8,
+   "kind": "liquid_drop",
+   "gain": 0.4
+  },
+  {
+   "t": 17.0,
+   "kind": "liquid_drop",
+   "gain": 0.4
+  },
+  {
+   "t": 17.2,
+   "kind": "liquid_drop",
+   "gain": 0.4
+  },
+  {
+   "t": 18.3,
+   "kind": "dive",
+   "gain": 0.8
+  },
+  {
+   "t": 19.0,
+   "kind": "key"
+  },
+  {
+   "t": 19.5,
+   "kind": "key"
+  },
+  {
+   "t": 20.0,
+   "kind": "key"
+  },
+  {
+   "t": 20.5,
+   "kind": "key"
+  },
+  {
+   "t": 21.0,
+   "kind": "key"
+  },
+  {
+   "t": 21.5,
+   "kind": "key"
+  },
+  {
+   "t": 22.0,
+   "kind": "swell",
+   "gain": 0.8
+  },
+  {
+   "t": 23.0,
+   "kind": "lock",
+   "gain": 1.0
+  },
+  {
+   "t": 23.0,
+   "kind": "xenlogo",
+   "gain": 0.9
+  }
+ ],
+ "music": {
+  "style": "fourvoices",
+  "from": 0.0,
+  "to": 26.0,
+  "key_hz": 110.0,
+  "lift": 3.7,
+  "drop": [
+   [
+    22.25,
+    22.95
+   ]
+  ],
+  "progression": [
+   [
+    0,
+    7,
+    12,
+    16
+   ],
+   [
+    -3,
+    4,
+    9,
+    12
+   ],
+   [
+    5,
+    9,
+    12,
+    16
+   ],
+   [
+    2,
+    9,
+    14,
+    17
+   ]
+  ]
+ },
+ "cues": [
+  {
+   "s": 1.0,
+   "e": 3.0,
+   "t": "Xen. In step."
+  },
+  {
+   "s": 4.5,
+   "e": 6.3,
+   "t": "Picks up where you left off."
+  },
+  {
+   "s": 8.0,
+   "e": 9.0,
+   "t": "24 \u2192 60 fps. Smoother."
+  },
+  {
+   "s": 9.0,
+   "e": 10.5,
+   "t": "Sharper. On your own GPU."
+  },
+  {
+   "s": 11.0,
+   "e": 13.3,
+   "t": "Subtitles that fit."
+  },
+  {
+   "s": 14.8,
+   "e": 16.7,
+   "t": "Watch together."
+  },
+  {
+   "s": 16.8,
+   "e": 18.3,
+   "t": "From your own computer."
+  },
+  {
+   "s": 19.0,
+   "e": 22.0,
+   "t": "Every key. Every theme. Every screen."
+  },
+  {
+   "s": 23.3,
+   "e": 26.0,
+   "t": "Xen. Every frame, in step.\nDesign concept \u00b7 Windows \u00b7 macOS \u00b7 Linux"
+  }
+ ]
+}

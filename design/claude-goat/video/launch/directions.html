@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Launch film directions</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,200..700&family=Spline+Sans+Mono:wght@500;600&display=block">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Satoshi,sans-serif;color:#F6FAFC}
+.f{position:absolute;inset:0;overflow:hidden}
+.a{position:absolute}
+.st{font-family:"Mozilla Headline";font-weight:700;line-height:.86;letter-spacing:-.02em}
+.mono{font-family:"Spline Sans Mono",monospace}
+.shot{position:absolute;border-radius:18px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.shot img{display:block;width:100%}
+.tag{position:absolute;left:60px;bottom:48px;font:600 22px "Spline Sans Mono";letter-spacing:.12em;text-transform:uppercase;color:#A2B6BA}
+.wordmark{position:absolute}
+</style></head>
+<body>
+<!-- ===== A · FRAME RATE: mechanical + physical; onion-skin interpolation is the signature ===== -->
+<div class="f" id="A" style="background:#111;display:none">
+  <div class="a st" style="left:90px;top:140px;font-size:520px;font-stretch:75%;color:#2a2a2a">24</div>
+  <div class="a st" id="ghosts" style="left:640px;top:140px;font-size:520px;font-stretch:75%"></div>
+  <div class="shot" style="left:1180px;top:120px;width:680px;transform:perspective(1400px) rotateY(-18deg) rotateX(4deg)"><img src="ui/fps.png" style="width:1800px;margin:-30px 0 0 -1100px"></div>
+  <div class="a mono" style="left:96px;top:730px;font-size:64px;font-weight:600">23.976 <span style="color:#555">fps →</span> <span style="color:#4FD1C5">59.94</span></div>
+  <div class="a" style="left:96px;top:830px;width:1720px;height:14px;background:repeating-linear-gradient(90deg,#4FD1C5 0 6px,transparent 6px 28px)"></div>
+  <div class="tag">A · Frame Rate — mechanical + physical · graphite → pool · onion-skin interpolation</div>
+</div>
+<!-- ===== B · TIDAL TYPE: liquid + kinetic type; the seek bar is a wave that flattens ===== -->
+<div class="f" id="B" style="background:linear-gradient(180deg,#0B1A1D,#153036 60%,#3a2621);display:none">
+  <svg class="a" width="1920" height="1080" style="left:0;top:0"><defs>
+    <filter id="goo"><feGaussianBlur stdDeviation="14"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 28 -12"/></filter>
+    <clipPath id="tx"><text x="90" y="560" font-family="Mozilla Headline" font-weight="700" font-size="600" style="font-stretch:76%" letter-spacing="-12">IN STEP</text></clipPath></defs>
+    <g clip-path="url(#tx)"><image href="ui/player.png" x="-200" y="-140" width="2400" height="1350" preserveAspectRatio="xMidYMid slice"/>
+      <path d="M0 470 Q240 420 480 470 T960 470 T1440 470 T1920 470 V1080 H0Z" fill="#4FD1C5" opacity=".55"/></g>
+    <g filter="url(#goo)" fill="#ED8063"><circle cx="1520" cy="760" r="70"/><circle cx="1610" cy="720" r="44"/><circle cx="1440" cy="820" r="38"/><circle cx="1680" cy="800" r="30"/></g>
+    <path d="M90 860 Q330 800 570 860 T1050 860 T1530 860 T1830 860" fill="none" stroke="#F6FAFC" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="1050" cy="860" r="22" fill="#F6FAFC"/></svg>
+  <div class="tag">B · Tidal Type — liquid + kinetic type · teal tide → coral dusk · the wave flattens into a seek bar</div>
+</div>
+<!-- ===== C · PARTY LINES: morph & match + cinematic camera; four people's lines draw everything ===== -->
+<div class="f" id="C" style="background:#08161A;display:none">
+  <div class="shot" style="left:820px;top:150px;width:1240px;transform:perspective(1600px) rotateY(-14deg) rotateX(6deg) rotateZ(-2deg);opacity:.9"><img src="ui/party.png"></div>
+  <svg class="a" width="1920" height="1080" style="left:0;top:0">
+    <path d="M-20 300 C400 260 600 560 980 520 S1500 300 1960 360" fill="none" stroke="#4FD1C5" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-20 360 C380 340 620 600 980 560 S1480 360 1960 420" fill="none" stroke="#ED8063" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-20 420 C360 420 640 640 980 600 S1460 420 1960 480" fill="none" stroke="#C7B6FF" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-20 480 C340 500 660 680 980 640 S1440 480 1960 540" fill="none" stroke="#F3D36B" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="980" cy="520" r="30" fill="#4FD1C5"/><circle cx="980" cy="560" r="30" fill="#ED8063"/><circle cx="980" cy="600" r="30" fill="#C7B6FF"/><circle cx="980" cy="640" r="30" fill="#F3D36B"/>
+  </svg>
+  <div id="wmC" style="position:absolute;left:90px;top:700px;width:900px"></div>
+  <div class="a st" style="left:96px;top:130px;font-size:150px;font-stretch:80%">Four people.<br><span style="color:#4FD1C5">One frame.</span></div>
+  <div class="tag">C · Party Lines — morph & match + travelling camera · night + four person colours · lines converge into the wordmark</div>
+</div>
+<script src="lettering.js"></script>
+<script>
+const d = new URLSearchParams(location.search).get('d') || 'A';
+document.getElementById(d).style.display = 'block';
+// A: onion-skin ghosts of "60" between two positions
+document.getElementById('ghosts').innerHTML = [0, 1, 2, 3, 4].map(i => `<span style="position:absolute;left:${i * 34}px;top:0;opacity:${i === 4 ? 1 : .12 + i * .12};color:${i === 4 ? '#4FD1C5' : '#F6FAFC'}">60</span>`).join('');
+// C: wordmark drawn by the lines
+document.getElementById('wmC').innerHTML = PLAYER_WORDMARK.svg({ width: 24 });
+document.querySelector('#wmC svg').style.cssText = 'position:static;width:100%';
+document.fonts.ready.then(() => { window.READY = true; });
+</script>
+</body></html>

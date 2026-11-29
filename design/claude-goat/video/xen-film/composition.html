@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Xen · Through the Letters / Choir</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,800,900&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,200..700&family=Spline+Sans+Mono:wght@500;600&display=block">
+<style>
+/* Bible: PLAN.md §2. Night ink; the word XEN is a window; dives through counters; four out-of-step copies lock into one. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#0B1A1D;color:#F6FAFC;font-family:Satoshi,sans-serif}
+#glow{position:absolute;inset:-10%;pointer-events:none}
+#cam{position:absolute;inset:0;transform-origin:50% 50%}
+.scene{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;overflow:hidden}
+.a{position:absolute}
+.ui{position:absolute;overflow:hidden;border-radius:18px;box-shadow:0 40px 120px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);background:#040B0D}
+.ui img{position:absolute;display:block;transform-origin:0 0}
+.copy{mix-blend-mode:screen}
+.kt{position:absolute;font-family:"Mozilla Headline";font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.01em}
+.kt .g{display:inline-block;will-change:transform}
+.kt .ln{display:block}
+.mono{font-family:"Spline Sans Mono",monospace;font-variant-numeric:tabular-nums;font-weight:600}
+.chip{position:absolute;padding:.35em .75em;border-radius:12px;background:rgba(11,26,29,.88);border:1px solid rgba(255,255,255,.14);font-weight:700;white-space:nowrap}
+.av{position:absolute;border-radius:50%;display:grid;place-items:center;color:#111619;font-weight:900}
+#grain{position:absolute;inset:-50%;opacity:.05;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <!-- person tints for the four copies: luminance mapped to one colour (pool, coral, lilac, sand) -->
+  <filter id="t0" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".066 .222 .022 0 0  .174 .585 .059 0 0  .164 .55 .056 0 0  0 0 0 1 0"/></filter>
+  <filter id="t1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".197 .662 .067 0 0  .106 .359 .036 0 0  .082 .278 .028 0 0  0 0 0 1 0"/></filter>
+  <filter id="t2" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".165 .557 .056 0 0  .149 .501 .051 0 0  .212 .713 .072 0 0  0 0 0 1 0"/></filter>
+  <filter id="t3" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".201 .678 .069 0 0  .176 .592 .06 0 0  .089 .3 .03 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div id="stage"><div id="glow"></div><div id="cam"></div><div id="grain"></div></div>
+<script src="xen-lettering.js"></script>
+<script>
+/* ============================================================ engine */
+const Q = new URLSearchParams(location.search), W = +Q.get('w') || 1920, H = +Q.get('h') || 1080;
+const SHAPE = H > W ? 'portrait' : H === W ? 'square' : 'landscape';
+const stage = document.getElementById('stage'), cam = document.getElementById('cam');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const U = Math.min(W, H) / 1080, VW = W / U, VH = H / U;
+let TL, E;
+const $ = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, s, d) => clamp((t - s) / d);
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = x => 1 - Math.pow(1 - clamp(x), 4);
+const eIn = x => Math.pow(clamp(x), 3);
+const eIO = x => { x = clamp(x); return x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2; };
+const eExpo = x => { x = clamp(x); return x === 0 ? 0 : x === 1 ? 1 : x < .5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2; };
+/* crisp spring: no wobble (f 3.2, zeta .7) */
+const snap = (dt, f = 3.2, z = .7) => dt <= 0 ? 0 : 1 - Math.exp(-z * f * 2 * Math.PI * dt) * Math.cos(f * Math.sqrt(1 - z * z) * 2 * Math.PI * dt);
+const px = v => v * U + 'px';
+const PERSON = ['#4FD1C5', '#ED8063', '#C7B6FF', '#F3D36B'];
+const OFFS = [[-1, -.35], [.9, .45], [-.3, .9], [.5, -.8]];             // direction of each copy's drift
+const MS = [140, -42, 18, 0];                                         // their time offsets, shown in the party beat
+
+const L = {
+  landscape: { wmW: 1180, wmCX: 960, wmCY: 470, stX: 110, stSize: 104, uiCX: 1265, uiCY: 540, uiW: 1160, chipY: 820 },
+  portrait:  { wmW: 920,  wmCX: 540, wmCY: 760, stX: 80,  stSize: 92,  uiCX: 540,  uiCY: 600, uiW: 1000, chipY: 1420 },
+  square:    { wmW: 860,  wmCX: 540, wmCY: 440, stX: 80,  stSize: 72,  uiCX: 540,  uiCY: 330, uiW: 940,  chipY: 960 },
+}[SHAPE];
+
+/* ---------- scenes: full-size layers; dives move the camera inside one and reveal the next through a door ---------- */
+const scenes = [];
+function scene() { const el = $(`<div class="scene"></div>`); el.style.width = W + 'px'; el.style.height = H + 'px'; cam.append(el); scenes.push(el); return el; }
+
+/* ---------- lock: four colour copies converge on a beat, then the true layer takes over ---------- */
+function lockable(parent, makeHTML, { tint = 'text' } = {}) {
+  const wrap = $(`<div class="a" style="left:0;top:0"></div>`); parent.append(wrap);
+  const copies = PERSON.map((c, i) => { const el = $(makeHTML(i)); el.classList.add('copy'); el.setAttribute('data-overlap-ok', ''); el.setAttribute('data-crop', ''); if (tint === 'text') el.style.color = c; else el.style.filter = `url(#t${i})`; wrap.append(el); return el; });
+  const main = $(makeHTML(-1)); wrap.append(main);
+  return { wrap, copies, main };
+}
+/* amp in design units; before `at` the copies drift apart (wander), converging during the last `conv` s; after `at` only main shows */
+function lock(L4, t, at, { amp = 34, conv = .55, show = 0, hide = 1e9, wander = 1 } = {}) {
+  const vis = t >= show && t < hide;
+  L4.wrap.style.opacity = vis ? 1 : 0; if (!vis) return 0;
+  const k = eOut(P(t, at - conv, conv));                                   // 0 apart → 1 together
+  const locked = clamp((t - at) / .12);
+  L4.copies.forEach((c, i) => {
+    const w = wander * Math.sin(t * 2.1 + i * 1.7) * .25;
+    const d = amp * (1 - k) * (1 + w);
+    c.style.transform = `translate(${OFFS[i][0] * d * U}px,${OFFS[i][1] * d * U}px)`;
+    c.style.opacity = (.85 * (1 - locked)).toFixed(3);
+  });
+  L4.main.style.opacity = locked.toFixed(3);
+  return locked;
+}
+
+/* ---------- kinetic type: per glyph width + weight + baseline, plus four colour copies that lock ---------- */
+function kinetic(parent, text, { size, x, y, align = 'left', color = '#F6FAFC', accentLast = false, lineH = 1.02 } = {}) {
+  const lines = text.split('\n');
+  const html = (i) => `<div class="kt" style="left:${px(x)};top:${px(y)};font-size:${px(size)};line-height:${lineH};${align === 'center' ? `left:0;width:${W}px;text-align:center;` : ''}color:${i < 0 ? color : 'inherit'}">${lines.map((ln, li) => `<span class="ln">${ln.split(' ').map((w, wi, arr) => `<span class="w" style="display:inline-block;margin-right:.24em${accentLast && li === lines.length - 1 && wi === arr.length - 1 && i < 0 ? ';color:#4FD1C5' : ''}">${[...w].map(ch => `<span class="g">${ch}</span>`).join('')}</span>`).join('')}</span>`).join('')}</div>`;
+  const L4 = lockable(parent, html);
+  L4.glyphs = [...L4.main.querySelectorAll('.g')];
+  L4.copyGlyphs = L4.copies.map(c => [...c.querySelectorAll('.g')]);
+  L4.copies.forEach(c => c.setAttribute('aria-hidden', 'true'));
+  return L4;
+}
+/* glyph choreography: each letter rises on its own baseline, opens its width and gains weight around the lock; breathes after */
+function kineticRun(K, t, at, { amp = 30, show = at - .7, hide = 1e9, still = 1e9, exit = null } = {}) {
+  const v = lock(K, t, at, { amp, show, hide });
+  if (!v && t < show) return;
+  const n = K.glyphs.length;
+  const apply = (gs, copy) => gs.forEach((g, i) => {
+    const st = at - .55 + i * .022;
+    const k = eOut(P(t, st, .45));
+    const breathe = t < still ? Math.sin((t - at) * Math.PI * 2 + i * .5) * (t > at + .2 ? 5 : 0) : 0;
+    const wd = lerp(75, 100, k) + breathe, wg = lerp(260, 700, eOut(P(t, at - .1 + i * .01, .3)));
+    let y = (1 - k) * .55, r = (1 - k) * (i % 2 ? 6 : -6);
+    if (exit != null && t > exit) { const x = eIn(P(t, exit + i * .012, .3)); y -= x * .9; r += x * 8; }
+    g.style.fontVariationSettings = `"wdth" ${wd.toFixed(1)}, "wght" ${wg.toFixed(0)}`;
+    g.style.transform = `translateY(${y}em) rotate(${r}deg)`;
+    g.style.opacity = copy ? '' : (exit != null && t > exit ? 1 - eIn(P(t, exit + i * .012, .3)) : 1);
+  });
+  apply(K.glyphs, false); K.copyGlyphs.forEach(gs => apply(gs, true));
+}
+
+/* ---------- UI window (a real capture, zoomable to a focus point) ---------- */
+function uiBox(parent, name, extra = '') { const el = $(`<div class="ui"${extra}><img src="ui/${name}.png" alt=""></div>`); parent.append(el); return el; }
+/* place a capture box: centre (cx,cy), width w design units (16:9 unless h), zoom into focus (fx,fy); r = corner radius */
+function placeUI(el, { cx, cy, w, h, zoom = 1, fx = .5, fy = .5, r = 18, o = 1, s = 1 }) {
+  const bw = w * U, bh = (h ?? w * 9 / 16) * U;
+  const iw = Math.max(bw, bh * 16 / 9) * zoom, ih = iw * 9 / 16;
+  const ox = clamp(bw / 2 - fx * iw, bw - iw, 0), oy = clamp(bh / 2 - fy * ih, bh - ih, 0);
+  el.style.width = bw + 'px'; el.style.height = bh + 'px'; el.style.borderRadius = r * U + 'px';
+  el.style.left = (cx * U - bw / 2) + 'px'; el.style.top = (cy * U - bh / 2) + 'px';
+  el.style.opacity = o; el.style.transform = `scale(${s})`;
+  el.querySelectorAll('img').forEach(i => { i.style.width = iw + 'px'; i.style.height = ih + 'px'; i.style.left = ox + 'px'; i.style.top = oy + 'px'; });
+  return { x: cx * U - bw / 2 + ox, y: cy * U - bh / 2 + oy, iw, ih };        // image origin + size in screen px (for doors)
+}
+
+/* ---------- the dive: zoom through a door (ellipse, screen px) in scene A; scene B grows inside it ---------- */
+function dive(t, [t0, dur], A, B, door) {
+  const k = eExpo(P(t, t0, dur));
+  if (t < t0) return false;
+  const Z = Math.max(W * .75 / door.rx, H * .75 / door.ry);
+  const s = Math.exp(k * Math.log(Z)), is = s / Z;
+  const X = lerp(door.cx, W / 2, k), Y = lerp(door.cy, H / 2, k);
+  [A, B].forEach(s => { s.setAttribute('data-crop', ''); s.setAttribute('data-small', ''); s.setAttribute('data-overlap-ok', ''); });
+  A.style.opacity = k < 1 ? 1 : 0;
+  A.style.transform = `translate(${X - door.cx * s}px,${Y - door.cy * s}px) scale(${s})`;
+  B.style.opacity = 1;
+  B.style.transform = `translate(${X - W / 2 * is}px,${Y - H / 2 * is}px) scale(${is})`;
+  // B is only visible through the door, which grows with the camera
+  const rx = door.rx * s / is, ry = door.ry * s / is;   // door radii expressed in B's own (unscaled) coordinates
+  B.style.clipPath = k < 1 ? `ellipse(${rx}px ${ry}px at ${W / 2}px ${H / 2}px)` : 'none';
+  return k >= 1;
+}
+function rest(S) { S.style.opacity = 1; S.style.transform = 'none'; S.style.clipPath = 'none'; }
+
+/* ============================================================ build */
+const S0 = scene(), S1 = scene(), S2 = scene(), S3 = scene(), S4 = scene(), S5 = scene(), S6 = scene();
+const WMA = XEN_WORDMARK.aspect;
+
+/* S0 · hook + wordmark */
+const wm0 = lockable(S0, i => `<div class="a">${XEN_WORDMARK.svg(i < 0 ? {} : { mono: PERSON[i] })}</div>`, { tint: 'none' });
+const inStep = kinetic(S0, 'in step.', { size: SHAPE === 'landscape' ? 120 : 96, x: 0, y: 0, align: 'center', accentLast: true });
+
+/* S1 · resume (real player) */
+const ui1 = lockable(S1, i => `<div class="ui"><img src="ui/player.png" alt=""></div>`, { tint: 'img' });
+const st1 = kinetic(S1, SHAPE === 'landscape' ? 'Picks up\nwhere you\nleft off.' : 'Picks up where\nyou left off.', { size: L.stSize, x: L.stX, y: SHAPE === 'landscape' ? 300 : (SHAPE === 'portrait' ? 1100 : 680) });
+const chip1 = kinetic(S1, '⏵ Resuming at 16:42', { size: SHAPE === 'square' ? 34 : 40, x: L.stX, y: L.chipY });
+
+/* S2 · picture */
+const n60 = kinetic(S2, '24', { size: SHAPE === 'landscape' ? 330 : SHAPE === 'portrait' ? 280 : 200, x: L.stX - 10, y: SHAPE === 'landscape' ? 90 : (SHAPE === 'portrait' ? 950 : 610), lineH: .9 });
+const st2 = kinetic(S2, 'Smoother.', { size: SHAPE === 'landscape' ? 110 : SHAPE === 'portrait' ? 90 : 72, x: L.stX, y: SHAPE === 'landscape' ? 470 : (SHAPE === 'portrait' ? 1300 : 880) });
+const st2b = kinetic(S2, SHAPE === 'landscape' ? 'Sharper.\nOn your\nown GPU.' : 'Sharper.\nOn your own GPU.', { size: SHAPE === 'landscape' ? 80 : 72, x: L.stX, y: SHAPE === 'landscape' ? 610 : (SHAPE === 'portrait' ? 1300 : 880), accentLast: true });
+const ui2 = lockable(S2, i => `<div class="ui"><img src="ui/fps.png" alt=""></div>`, { tint: 'img' });
+const ui2b = uiBox(S2, 'player'); ui2b.insertAdjacentHTML('beforeend', `<img class="soft" src="ui/player.png" alt="" style="filter:blur(9px) saturate(.7) brightness(.9)"><div class="div" style="position:absolute;top:0;bottom:0;width:${4 * U}px;background:#F6FAFC;box-shadow:0 0 18px rgba(0,0,0,.6)"></div>`);
+const lab2a = $(`<div class="chip mono" style="font-size:${px(26)}">Original</div>`), lab2b = $(`<div class="chip mono" style="font-size:${px(26)}">FSRCNNX ×2</div>`); S2.append(lab2a, lab2b);
+const fpsNum = $(`<div class="a mono" style="font-size:${px(34)};color:#A2B6BA"></div>`); S2.append(fpsNum);
+
+/* S3 · subtitles that fit */
+const ui3 = lockable(S3, i => `<div class="ui"><img src="ui/sync.png" alt=""></div>`, { tint: 'img' });
+const st3 = kinetic(S3, SHAPE === 'square' ? 'Subtitles that fit.' : 'Subtitles\nthat fit.', { size: SHAPE === 'landscape' ? 110 : 84, x: L.stX, y: SHAPE === 'landscape' ? 150 : (SHAPE === 'portrait' ? 1040 : 640) });
+const subL = kinetic(S3, 'Then who keeps the light?', { size: SHAPE === 'landscape' ? 54 : 48, x: L.stX, y: SHAPE === 'landscape' ? 640 : (SHAPE === 'portrait' ? 1330 : 800) });
+const jp = $(`<div class="a" lang="ja" style="font-weight:700;color:#C9D0D4;white-space:nowrap">じゃあ誰が灯りを守ってるの？</div>`); S3.append(jp);
+const track3 = $(`<div class="a" style="height:${px(4)};border-radius:4px;background:rgba(255,255,255,.22)"></div>`); S3.append(track3);
+const marks = ['A', 'B'].map((k, i) => $(`<div class="av mono" style="background:${PERSON[i ? 1 : 0]};font-size:${px(26)}">${k}</div>`)); marks.forEach(m => S3.append(m));
+const off3 = $(`<div class="a mono" style="font-size:${px(28)}"></div>`); S3.append(off3);
+
+/* S4 · Xen party */
+const ui4 = lockable(S4, i => `<div class="ui"><img src="ui/party.png" alt=""></div>`, { tint: 'img' });
+const st4 = kinetic(S4, SHAPE === 'landscape' ? 'Watch\ntogether.' : 'Watch together.', { size: SHAPE === 'landscape' ? 120 : SHAPE === 'portrait' ? 92 : 68, x: L.stX, y: SHAPE === 'landscape' ? 220 : (SHAPE === 'portrait' ? 1210 : 790) });
+const st4b = kinetic(S4, SHAPE === 'landscape' ? 'From your\nown computer.' : 'From your own\ncomputer.', { size: SHAPE === 'landscape' ? 100 : SHAPE === 'portrait' ? 80 : 60, x: L.stX, y: SHAPE === 'landscape' ? 220 : (SHAPE === 'portrait' ? 1210 : 790), accentLast: true, lineH: 1.14 });
+const avs = PERSON.map((c, i) => { const a = $(`<div class="av" style="background:${c}">${'RMJY'[i]}</div>`); S4.append(a); return a; });
+const ghost = PERSON.map((c, i) => { const a = $(`<div class="av copy" style="background:${c};mix-blend-mode:screen;opacity:.8">R</div>`); S4.append(a); return a; });
+const msLab = PERSON.map((c, i) => { const a = $(`<div class="a mono" style="color:${c};font-size:${px(26)}"></div>`); S4.append(a); return a; });
+const sync4 = kinetic(S4, '● In sync · 4 watching', { size: SHAPE === 'square' ? 34 : 40, x: L.stX, y: 0 });
+const emo = ['😂', '😮', '🔥', '❤️', '👏'].map(e => { const d = $(`<div class="a" data-overlap-ok data-crop style="line-height:1">${e}</div>`); S4.append(d); return d; });
+
+/* S5 · montage through letters */
+const MONT = [['palette', 'X', 'Command palette', .5, .32], ['themes', 'E', '4 themes', .58, .5], ['keys', 'N', 'Every key', .55, .45], ['playlist', 'X', 'Series playlist', .86, .4], ['invite', 'E', 'Invite with a code', .5, .5], ['framegen', 'N', 'Frame generation', .55, .42]];
+const mont = MONT.map(([img, ch]) => {
+  const el = $(`<div class="a" data-overlap-ok data-crop style="left:0;top:0;width:${W}px;height:${H}px;opacity:0">
+    <svg width="${W}" height="${H}" style="position:absolute;inset:0"><defs><clipPath id="mc-${img}"><text x="50%" y="${H * .5}" dominant-baseline="central" text-anchor="middle" font-family="Mozilla Headline" font-weight="700" font-size="${Math.min(W, H) * (SHAPE === 'landscape' ? 1.35 : 1.1)}" style="font-stretch:100%;font-weight:700">${ch}</text></clipPath></defs>
+      <g clip-path="url(#mc-${img})"><image href="ui/${img}.png" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/></g>
+      ${PERSON.map((c, i) => `<text class="ol" x="50%" y="${H * .5}" dominant-baseline="central" text-anchor="middle" font-family="Mozilla Headline" font-weight="700" font-size="${Math.min(W, H) * (SHAPE === 'landscape' ? 1.35 : 1.1)}" style="font-stretch:100%;font-weight:700" fill="none" stroke="${c}" stroke-width="${3 * U}">${ch}</text>`).join('')}
+    </svg></div>`);
+  S5.append(el); return el;
+});
+const montLab = $(`<div class="chip mono" style="font-size:${px(34)}"></div>`); S5.append(montLab);
+const climax = lockable(S5, i => `<div class="ui" style="border-radius:0"><img src="ui/framegen.png" alt=""></div>`, { tint: 'img' });
+
+/* S6 · end lock */
+const wm6 = lockable(S6, i => `<div class="a">${XEN_WORDMARK.svg(i < 0 ? {} : { mono: PERSON[i] })}</div>`, { tint: 'none' });
+const tag6 = kinetic(S6, 'Every frame, in step.', { size: SHAPE === 'landscape' ? 86 : 70, x: 0, y: 0, align: 'center', accentLast: true });
+const small6 = $(`<div class="a mono" style="left:0;width:${W}px;text-align:center;color:#A2B6BA;line-height:1.7"></div>`); S6.append(small6);
+
+/* wordmark placement helper: returns the box in screen px */
+function placeWM(L4, cx, cy, w) {
+  const h = w / WMA;
+  [L4.main, ...L4.copies].forEach(el => { el.style.left = px(cx - w / 2); el.style.top = px(cy - h / 2); el.style.width = px(w); el.querySelector('svg').style.width = '100%'; el.querySelector('svg').style.display = 'block'; });
+  return { x: (cx - w / 2) * U, y: (cy - h / 2) * U, w: w * U, h: h * U };
+}
+function doorOf(box, id) { const d = XEN_WORDMARK.door(id); return { cx: box.x + d.fx * box.w, cy: box.y + d.fy * box.h, rx: d.frx * box.w * 1.15, ry: d.fry * box.h * 1.15 }; }
+function glyphDoor(g, fx = .5, fy = .55, frx = .23, fry = .2) { const r = g.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { cx: r.left - s.left + r.width * fx, cy: r.top - s.top + r.height * fy, rx: r.width * frx, ry: r.height * fry }; }
+
+/* ============================================================ render(t) */
+let DOORS = {};
+function render(t) {
+  const sc = TL.scenes, idx = sc.findLastIndex(s => t >= s);
+  scenes.forEach(s => { s.style.opacity = 0; s.style.clipPath = 'none'; s.style.transform = 'none'; s.removeAttribute('data-crop'); s.removeAttribute('data-small'); s.removeAttribute('data-overlap-ok'); });
+  // living frame + colour script (stops at the still end card)
+  const live = t < E.still ? 1 : 0;
+  cam.style.transform = live ? `translate(${Math.sin(t * .41) * 10 * U}px,${Math.cos(t * .33) * 7 * U}px)` : 'none';
+  const ACT = [[190, 18], [180, 34], [175, 36], [265, 32], [20, 36], [190, 34], [190, 22]][Math.max(0, idx)];
+  const gx = 50 + Math.sin(t * .8) * 36 * live, gy = 50 + Math.cos(t * .6) * 28 * live;
+  document.getElementById('glow').style.background = `radial-gradient(circle at ${gx}% ${gy}%, hsla(${ACT[0]},70%,${ACT[1]}%,.55), transparent 55%), radial-gradient(circle at ${100 - gx}% ${100 - gy}%, hsla(${ACT[0] + 150},55%,26%,.35), transparent 50%)`;
+
+  /* ---------- S0 · 0–3.7 · hook: four X copies lock → wordmark draws → dive into the e ---------- */
+  if (t < E.dive1[0] + E.dive1[1]) {
+    rest(S0);
+    // camera inside S0: starts tight on the X, pulls out to the full wordmark
+    const box = placeWM(wm0, L.wmCX, L.wmCY, L.wmW);
+    const xg = XEN_WORDMARK.glyphs[0], bw = box.w, scaleBox = bw / (XEN_WORDMARK.W + 2 * XEN_WORDMARK.PAD);
+    const xCx = box.x + (xg.x + XEN_WORDMARK.PAD + 65) * scaleBox, xCy = box.y + (XEN_WORDMARK.PAD + 80) * scaleBox;
+    const zoomIn = (SHAPE === 'landscape' ? .5 : .66) * Math.min(W, H) / (130 * scaleBox);
+    const po = eIO(P(t, E.pullOut, .9)), z = lerp(zoomIn, 1, po);
+    const cx = lerp(W / 2, xCx, po), cy = lerp(H * (SHAPE === 'portrait' ? .4 : .4), xCy, po);
+    const inner = wm0.wrap.parentElement === S0 ? wm0.wrap : wm0.wrap;
+    inner.style.transformOrigin = '0 0';
+    inner.style.transform = `translate(${cx - xCx * z}px,${cy - xCy * z}px) scale(${z})`;
+    lock(wm0, t, E.xLock, { amp: 22, conv: .7, show: 0 });
+    // e and n draw on the beat (main and copies)
+    [wm0.main, ...wm0.copies].forEach(el => {
+      el.querySelectorAll('.g-e .ln, .g-e .dot').forEach(p => p.style.opacity = t < E.eDraw ? 0 : 1);
+      el.querySelectorAll('.g-e .ln').forEach(p => { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = 1 - eOut(P(t, E.eDraw, .4)); });
+      el.querySelectorAll('.g-n .ln').forEach(p => { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = 1 - eOut(P(t, E.nDraw, .4)); p.style.opacity = t < E.nDraw ? 0 : 1; });
+      el.querySelectorAll('.g-X .ln').forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; });
+    });
+    // "in step." builds under the X, then lifts away as the wordmark completes
+    inStep.main.firstElementChild && null;
+    [inStep.main, ...inStep.copies].forEach(el => { el.style.top = px(SHAPE === 'portrait' ? 1260 : (SHAPE === 'square' ? 860 : 830)); });
+    kineticRun(inStep, t, E.inStep + .25, { amp: 26, show: E.inStep - .3, exit: 2.6, hide: 3.0 });
+    // DIVE #1 through the e's bowl into the player
+    DOORS.e = doorOf(box, 'e');
+    if (t >= E.dive1[0]) dive(t, E.dive1, S0, S1, DOORS.e);
+  }
+
+  /* ---------- S1 · 3.0–7.0 · resume ---------- */
+  if (t >= E.dive1[0] && t < E.dive2[0] + E.dive2[1]) {
+    if (t >= E.dive1[0] + E.dive1[1]) rest(S1);
+    // the capture starts full-frame (what we dived into), then settles into its window to make room for type
+    const st = eIO(P(t, E.dive1[0] + E.dive1[1], .7));
+    const fullW = Math.max(VW, VH * 16 / 9);
+    const g = { cx: lerp(VW / 2, L.uiCX, st), cy: lerp(VH / 2, L.uiCY, st), w: lerp(fullW, L.uiW, st), r: lerp(0, 18, st) };
+    [ui1.main, ...ui1.copies].forEach(el => placeUI(el, g));
+    lock(ui1, t, E.dive1[0] + E.dive1[1] + .1, { amp: 18, conv: .4, show: 0 });
+    kineticRun(st1, t, E.resumeSt, { amp: 28 });
+    kineticRun(chip1, t, E.resumeChip, { amp: 18 });
+    // DIVE #2 through the seek bar's playhead
+    const img = placeUI(document.createElement('div'), { cx: L.uiCX, cy: L.uiCY, w: L.uiW });
+    const kr = 16 * U * (L.uiW / 1920);
+    DOORS.knob = { cx: img.x + .4427 * img.iw, cy: img.y + .9287 * img.ih, rx: kr * 2.2, ry: kr * 2.2 };
+    if (t >= E.dive2[0]) dive(t, E.dive2, S1, S2, DOORS.knob);
+  }
+
+  /* ---------- S2 · 6.3–10.5 · picture: 24 → 60, smoother, sharper ---------- */
+  if (t >= E.dive2[0] && t < E.dive3[0] + E.dive3[1]) {
+    if (t >= E.dive2[0] + E.dive2[1]) rest(S2);
+    const cmp = t >= E.compare;
+    // fps capture (locks) then the A/B compare
+    [ui2.main, ...ui2.copies].forEach(el => placeUI(el, { cx: L.uiCX, cy: L.uiCY, w: L.uiW, zoom: 1.55, fx: .82, fy: .22, o: cmp ? 0 : 1 }));
+    lock(ui2, t, E.fpsLock, { amp: 22, conv: .45, show: E.dive2[0], hide: cmp ? E.compare : 1e9 });
+    ui2b.style.display = cmp ? 'block' : 'none';
+    if (cmp) {
+      const sp = .5 + .3 * Math.sin((t - E.compare) * 3.4);
+      placeUI(ui2b, { cx: L.uiCX, cy: L.uiCY, w: L.uiW, zoom: 1.7, fx: .42, fy: .42, s: lerp(.94, 1, snap(t - E.compare)) });
+      const soft = ui2b.querySelector('.soft'), dv = ui2b.querySelector('.div');
+      soft.style.clipPath = `inset(0 ${(1 - sp) * 100}% 0 0)`;
+      dv.style.left = (sp * L.uiW * U - 2 * U) + 'px';
+      const bx = (L.uiCX - L.uiW / 2), by = (L.uiCY - L.uiW * 9 / 32);
+      lab2a.style.cssText += `;left:${px(bx + 20)};top:${px(by + 20)};opacity:1`; lab2b.style.cssText += `;left:${px(bx + L.uiW - 250)};top:${px(by + 20)};opacity:1`;
+    } else { lab2a.style.opacity = lab2b.style.opacity = 0; }
+    // the big number: four "24" copies drift apart; at the peak they become "60" and lock
+    const txt = t < E.sixty - .25 ? '24' : '60';
+    [n60.main, ...n60.copies].forEach(el => { const gs = el.querySelectorAll('.g'); gs[0].textContent = txt[0]; gs[1].textContent = txt[1]; });
+    n60.main.style.color = txt === '60' ? '#4FD1C5' : '#3A5A60';
+    lock(n60, t, t < E.sixty - .25 ? E.dive2[0] + E.dive2[1] + .2 : E.sixty, { amp: 60, conv: .25, show: E.dive2[0] + .4 });
+    n60.glyphs.forEach((g, i) => { g.style.fontVariationSettings = `"wdth" ${txt === '60' ? lerp(75, 100, eOut(P(t, E.sixty, .4))) : 75}, "wght" 700`; g.style.transform = ''; });
+    fpsNum.textContent = txt === '60' ? `${lerp(23.976, 59.94, eOut(P(t, E.sixty, .6))).toFixed(2)} fps · frame generation` : '23.976 fps';
+    fpsNum.style.left = px(L.stX); fpsNum.style.top = px(SHAPE === 'landscape' ? 410 : (SHAPE === 'portrait' ? 1235 : 820)); fpsNum.style.opacity = t > E.dive2[0] + .6 ? 1 : 0;
+    kineticRun(st2, t, E.smoother, { amp: 24, show: E.smoother - .4, hide: E.sharper, exit: E.sharper - .3 });
+    if (SHAPE === 'landscape') kineticRun(st2b, t, E.sharper, { amp: 24, show: E.sharper - .35 }); else { kineticRun(st2b, t, E.sharper, { amp: 24, show: E.sharper - .3 }); fpsNum.style.opacity = t > E.sharper - .2 ? 0 : fpsNum.style.opacity; }
+    // DIVE #3 through the counter of the 0 in "60"
+    if (t >= E.dive3[0]) { DOORS.zero = DOORS.zero || glyphDoor(n60.glyphs[1], .5, .5, .2, .27); dive(t, E.dive3, S2, S3, DOORS.zero); }
+  }
+
+  /* ---------- S3 · 9.8–14.0 · subtitles that fit ---------- */
+  if (t >= E.dive3[0] && t < E.dive4[0] + E.dive4[1]) {
+    if (t >= E.dive3[0] + E.dive3[1]) rest(S3);
+    const sCX = SHAPE === 'landscape' ? 1440 : L.uiCX, sCY = SHAPE === 'landscape' ? 520 : (SHAPE === 'portrait' ? 470 : 260);
+    const sW = SHAPE === 'landscape' ? 820 : (SHAPE === 'portrait' ? 1000 : 940), sH = SHAPE === 'landscape' ? 780 : (SHAPE === 'portrait' ? 700 : 420);
+    [ui3.main, ...ui3.copies].forEach(el => placeUI(el, { cx: sCX, cy: sCY, w: sW, h: sH, zoom: 2.15, fx: .87, fy: .33 }));
+    lock(ui3, t, E.dive3[0] + E.dive3[1] + .15, { amp: 20, conv: .4, show: 0 });
+    kineticRun(st3, t, E.subSt, { amp: 26 });
+    // the subtitle line: late (shifted right on the timeline), four copies out of step; voice marks A and B snap; lock exactly on beat 26
+    const ty = SHAPE === 'landscape' ? 830 : (SHAPE === 'portrait' ? 1460 : 960);
+    track3.style.left = px(L.stX); track3.style.top = px(ty); track3.style.width = px(SHAPE === 'landscape' ? 760 : VW - 160); track3.style.opacity = t > E.subLate ? 1 : 0;
+    const fix = eIO(P(t, E.subLock - .45, .45));
+    const late = (SHAPE === 'landscape' ? 150 : 90) * (1 - fix);
+    [subL.main, ...subL.copies].forEach(el => el.style.marginLeft = px(late));
+    lock(subL, t, E.subLock, { amp: 30, conv: .45, show: E.subLate });
+    subL.glyphs.forEach(g => { g.style.fontVariationSettings = ''; g.style.transform = ''; });
+    jp.style.left = px(L.stX + late); jp.style.top = px((SHAPE === 'landscape' ? 640 : (SHAPE === 'portrait' ? 1330 : 800)) - (SHAPE === 'landscape' ? 58 : 48));
+    jp.style.fontSize = px(SHAPE === 'landscape' ? 36 : 30); jp.style.opacity = t > E.subLate ? (t > E.subLock ? 1 : .6) : 0;
+    marks.forEach((m, i) => { const at = i ? E.markB : E.markA, k = snap(t - at); m.style.width = m.style.height = px(54);
+      m.style.left = px(L.stX + (i ? (SHAPE === 'landscape' ? 600 : 520) : 0) - 0); m.style.top = px(ty - 27); m.style.transform = `scale(${k})`; m.style.opacity = t >= at ? 1 : 0; });
+    off3.style.left = px(L.stX); off3.style.top = px(ty + 44);
+    off3.textContent = t < E.subLock ? `late ${(2.3 * (1 - fix)).toFixed(2)} s · drifting 4.1%` : 'new = 0.95904 × old − 2.30 s'; off3.style.color = t < E.subLock ? '#F3C969' : '#6EDC9A'; off3.style.opacity = t > E.subLate ? 1 : 0;
+    // DIVE #4 through the o of "who"
+    if (t >= E.dive4[0]) { DOORS.o = DOORS.o || glyphDoor(subL.glyphs[6], .5, .6, .22, .2); dive(t, E.dive4, S3, S4, DOORS.o); }
+  }
+
+  /* ---------- S4 · 13.3–19.0 · Xen party: one avatar in four copies splits into four people, then they lock ---------- */
+  if (t >= E.dive4[0] && t < E.dive5[0] + E.dive5[1]) {
+    if (t >= E.dive4[0] + E.dive4[1]) rest(S4);
+    [ui4.main, ...ui4.copies].forEach(el => placeUI(el, { cx: L.uiCX, cy: L.uiCY, w: L.uiW, zoom: 1.05, fx: .42, fy: .5 }));
+    lock(ui4, t, E.dive4[0] + E.dive4[1] + .15, { amp: 20, conv: .4, show: 0 });
+    const ay = SHAPE === 'landscape' ? 820 : (SHAPE === 'portrait' ? 1030 : 600), ax0 = SHAPE === 'landscape' ? L.stX + 48 : VW / 2 - 210, sz = 96;
+    const split = eIO(P(t, E.split, .7));
+    avs.forEach((a, i) => { const x = lerp(ax0 + 165, ax0 + i * 120, split); a.style.width = a.style.height = px(sz); a.style.fontSize = px(40);
+      a.style.left = px(x - sz / 2); a.style.top = px(ay - sz / 2); a.style.opacity = t >= E.split ? 1 : 0; a.textContent = 'RMJY'[i]; });
+    ghost.forEach((g, i) => { const k = eOut(P(t, E.avatar - .4, .6)), d = 40 * (1 - snap(t - E.avatar - .3)); g.style.width = g.style.height = px(sz); g.style.fontSize = px(40);
+      g.style.left = px(ax0 + 165 - sz / 2 + OFFS[i][0] * d); g.style.top = px(ay - sz / 2 + OFFS[i][1] * d); g.style.opacity = t >= E.avatar - .4 && t < E.split ? .85 * k : 0; });
+    msLab.forEach((m, i) => { const x = ax0 + i * 120; m.style.left = px(x - 44); m.style.top = px(ay + 60);
+      const v = Math.round(MS[i] * (1 - eOut(P(t, E.syncLock - .6, .6)))); m.textContent = (v > 0 ? '+' : '') + v + ' ms'; m.style.opacity = t > E.split + .5 && t < E.syncLock - .05 ? 1 : 0; });
+    [sync4.main, ...sync4.copies].forEach(el => el.style.top = px(ay + 70));
+    kineticRun(sync4, t, E.syncLock, { amp: 22, show: E.syncLock - .5 });
+    sync4.main.querySelector('.g').style.color = '#6EDC9A';
+    kineticRun(st4, t, E.avatar + .4, { amp: 26, hide: 16.8, exit: 16.4 });
+    kineticRun(st4b, t, 17.0, { amp: 26, show: 16.8 });
+    emo.forEach((e, i) => { const at = E.react + i * .16, dt = t - at; e.style.fontSize = px(80);
+      const x = (SHAPE === 'landscape' ? 1500 : VW / 2 - 200) + i * 80, y = (SHAPE === 'landscape' ? 760 : L.uiCY + 200) - eOut(dt / 1.6) * 420;
+      e.style.left = px(x); e.style.top = px(y); e.style.opacity = dt < 0 ? 0 : clamp(1 - (dt - 1.1) * 2); e.style.transform = `rotate(${(i % 2 ? 1 : -1) * dt * 14}deg)`; });
+    // DIVE #5 through the coral avatar
+    if (t >= E.dive5[0]) { DOORS.av = DOORS.av || glyphDoor(avs[1], .5, .5, .5, .5); dive(t, E.dive5, S4, S5, DOORS.av); }
+  }
+
+  /* ---------- S5 · 18.3–22.5 · montage through letters, then the climax split ---------- */
+  if (t >= E.dive5[0] && t < E.endLock) {
+    if (t >= E.dive5[0] + E.dive5[1]) rest(S5);
+    const i = Math.min(MONT.length - 1, Math.max(0, Math.floor((t - E.montage) / .5))), lt = t - E.montage - i * .5;
+    mont.forEach((m, j) => {
+      const on = j === i && t < E.climax; m.style.opacity = on ? 1 : 0; if (!on) return;
+      const z = lerp(1.18, 1, snap(Math.max(0, lt)));
+      m.style.transform = `translate(${W / 2 * (1 - z)}px,${H / 2 * (1 - z)}px) scale(${z})`;
+      m.querySelectorAll('.ol').forEach((o, k) => { const d = 26 * (1 - eOut(lt / .3)); o.setAttribute('transform', `translate(${OFFS[k][0] * d * U} ${OFFS[k][1] * d * U})`); o.style.opacity = clamp(1 - lt / .45); });
+    });
+    montLab.textContent = MONT[i][2]; montLab.style.left = px(L.stX); montLab.style.top = px(VH - (SHAPE === 'portrait' ? 560 : 150)); montLab.style.opacity = t >= E.montage && t < E.climax ? 1 : 0;
+    // climax: the whole frame splits into four colour copies that drift apart (never empty), converging into the end card
+    if (t >= E.climax) {
+      [climax.main, ...climax.copies].forEach(el => placeUI(el, { cx: VW / 2, cy: VH / 2, w: Math.max(VW, VH * 16 / 9), r: 0 }));
+      climax.wrap.style.opacity = 1;
+      const sp = Math.sin(P(t, E.climax, .5) * Math.PI);        // apart then back together
+      climax.copies.forEach((c, k) => { const d = 140 * sp; c.style.transform = `translate(${OFFS[k][0] * d * U}px,${OFFS[k][1] * d * U}px) scale(${1 + .06 * sp})`; c.style.opacity = .8; });
+      climax.main.style.opacity = 0;
+      S5.style.opacity = 1 - eIn(P(t, E.climax + .3, .2));
+    } else climax.wrap.style.opacity = 0;
+  }
+
+  /* ---------- S6 · 22.3–26 · end lock (still from 24.5) ---------- */
+  if (t >= E.climax + .3) {
+    rest(S6); S6.style.opacity = eOut(P(t, E.climax + .3, .2));
+    const box = placeWM(wm6, L.wmCX, SHAPE === 'portrait' ? 720 : (SHAPE === 'square' ? 400 : 420), L.wmW * .92);
+    lock(wm6, t, E.endLock, { amp: 120, conv: .7, show: 0, wander: 0 });
+    [tag6.main, ...tag6.copies].forEach(el => el.style.top = px((SHAPE === 'portrait' ? 720 : (SHAPE === 'square' ? 400 : 420)) + L.wmW * .92 / WMA / 2 + 50));
+    kineticRun(tag6, t, E.tagline + .4, { amp: 20, still: E.still });
+    small6.style.top = px((SHAPE === 'portrait' ? 720 : (SHAPE === 'square' ? 400 : 420)) + L.wmW * .92 / WMA / 2 + (SHAPE === 'landscape' ? 170 : 150));
+    small6.style.fontSize = px(SHAPE === 'landscape' ? 30 : 28);
+    small6.innerHTML = '<b style="color:#F6FAFC;font-family:Satoshi">A video player with watch parties built in</b><br>Design concept · Windows · macOS · Linux';
+    small6.style.opacity = eOut(P(t, E.small, .4));
+  }
+}
+
+(async () => {
+  TL = await (await fetch('timeline.json')).json(); E = TL.events;
+  await Promise.all(['700 1em "Mozilla Headline"', '200 1em "Mozilla Headline"', '600 1em "Spline Sans Mono"', '700 1em Satoshi', '900 1em Satoshi'].map(f => document.fonts.load(f)));
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  window.render = render; render(+Q.get('t') || 0); window.READY = true;
+})();
+</script>
+</body>
+</html>

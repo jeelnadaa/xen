@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Xen — brand kit</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,500..700&family=Spline+Sans+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../css/tokens.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--text); font: 500 15px/1.55 var(--font-ui); }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 20px 80px; display: grid; gap: 56px; }
+  h1 { font: 700 clamp(44px, 8vw, 88px)/.95 var(--font-display); font-stretch: 76%; letter-spacing: -.015em; margin: 0; }
+  h2 { font: 700 30px/1 var(--font-display); font-stretch: 80%; margin: 0 0 6px; }
+  h3 { margin: 0; font-size: 15px; }
+  p { margin: 0; color: var(--muted); max-width: 64ch; }
+  .lede { font-size: 18px; margin-top: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 18px; }
+  .tile { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: 18px; display: grid; gap: 10px; align-content: start; }
+  .tile.light { background: #F6FAFC; color: #111619; }
+  .stage { display: grid; place-items: center; min-height: 200px; border-radius: var(--r-md); background: var(--sunken); }
+  .clear { position: relative; padding: 28px; outline: 1.5px dashed var(--second); outline-offset: -1px; border-radius: 8px; }
+  .clear::after { content: "x = 1/4 icon"; position: absolute; right: 6px; bottom: 4px; font: 600 11px var(--font-mono); color: var(--second); }
+  .sizes { display: flex; gap: 18px; align-items: end; flex-wrap: wrap; }
+  .sizes figure { margin: 0; display: grid; gap: 6px; justify-items: center; font: 600 11px var(--font-mono); color: var(--muted); }
+  .lockup { display: flex; align-items: center; gap: 16px; }
+  .lockup img { width: 72px; height: 72px; }
+  .word { font: 700 64px/1 var(--font-display); font-stretch: 76%; letter-spacing: -.01em; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
+  .chip { border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--border); }
+  .chip i { display: block; height: 84px; }
+  .chip div { padding: 10px; font-size: 13px; display: grid; gap: 2px; }
+  .chip code { font: 500 12px var(--font-mono); color: var(--muted); }
+  .type-row { display: grid; grid-template-columns: 200px 1fr; gap: 20px; padding: 18px 0; border-top: 1px solid var(--border); align-items: baseline; }
+  .type-row small { color: var(--muted); font: 500 12px var(--font-mono); display: block; }
+  .t-display { font: 700 56px/1 var(--font-display); font-stretch: 76%; }
+  .t-ui { font-size: 22px; font-weight: 700; }
+  .t-mono { font: 500 18px var(--font-mono); }
+  ul.dd { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  ul.dd li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; color: var(--muted); }
+  ul.dd b { color: var(--ok); } ul.dd.dont b { color: var(--bad); }
+  .snd { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .snd button { border: 1px solid var(--border); background: var(--raised); color: var(--text); border-radius: var(--r-pill); padding: 8px 14px; font: 700 14px var(--font-ui); cursor: pointer; }
+  .snd button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .voice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 18px; }
+  .voice .tile p { color: var(--text); }
+  .voice .tile small { color: var(--muted); }
+  @media (width < 640px) { .type-row { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p style="font: 600 13px var(--font-mono); color: var(--second); letter-spacing: .08em; text-transform: uppercase">Brand kit · Draft for approval</p>
+    <h1>Xen</h1>
+    <p class="lede">Concept: <b style="color:var(--text)">Nightswim</b>. Friends floating in a pool at night, drifting together at the same pace. A play triangle rides a single wave: the picture, and the people watching it in step. The product is called Xen; watch parties are built in.</p>
+  </header>
+
+  <section aria-labelledby="h-marks">
+    <h2 id="h-marks">Marks</h2>
+    <p>App icon for the player, a separate mark for Xen parties, and a one-colour version for small or printed uses. Corners follow the product’s squircle radius (22% of the icon).</p>
+    <div class="grid">
+      <div class="tile"><div class="stage"><img src="app-icon.svg" width="140" height="140" alt="Xen app icon: teal play triangle above a coral wave on a dark rounded square"></div><h3>App icon</h3><p>Files: app-icon.svg, PNG 16 → 1024, favicon.ico</p></div>
+      <div class="tile"><div class="stage"><img src="xen-mark.svg" width="140" height="140" alt="Xen mark: a teal ring and a coral ring overlapping, joined by a white arc"></div><h3>Xen mark</h3><p>Two viewers overlapping. Used on the party button, invite links and the party badge.</p></div>
+      <div class="tile light"><div class="stage" style="background:#EDF2F5"><svg width="140" height="140" viewBox="0 0 1024 1024" style="color:#111619" aria-label="One-colour mark" role="img"><path d="M372 262v404c0 27 29 43 52 29l324-202c21-13 21-44 0-57L424 234c-23-14-52 1-52 28Z" fill="currentColor"/><path d="M196 792c52-31 104-31 156 0s104 31 156 0 104-31 156 0 104 31 156 0" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round"/></svg></div><h3 style="color:#111619">One colour</h3><p style="color:#555C61">mark-mono.svg uses currentColor.</p></div>
+    </div>
+    <div class="grid">
+      <div class="tile"><h3>Clear space</h3><div class="stage"><div class="clear"><img src="app-icon.svg" width="96" height="96" alt=""></div></div><p>Keep a quarter of the icon’s width clear on every side.</p></div>
+      <div class="tile"><h3>Minimum sizes</h3><div class="stage"><div class="sizes"><figure><img src="favicon-16.png" width="16" height="16" alt="">16</figure><figure><img src="app-icon-32.png" width="32" height="32" alt="">32</figure><figure><img src="app-icon-48.png" width="48" height="48" alt="">48</figure><figure><img src="app-icon-128.png" width="96" height="96" alt="">96</figure></div></div><p>At 16 px the favicon drops the gradient and thickens the wave. Below 16 px, use the triangle alone.</p></div>
+      <div class="tile"><h3>Lockup</h3><div class="stage"><div class="lockup"><img src="app-icon.svg" alt=""><span class="word">Xen</span></div></div><p>Wordmark: Mozilla Headline Bold, 76% width. Icon height = cap height × 1.4.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-color">
+    <h2 id="h-color">Colour</h2>
+    <p>Two palettes ship in the app. Nightswim is the default; Cutting Room is the alternative theme the owner asked for. Every pair below meets WCAG AA in both light and dark.</p>
+    <div class="sw">
+      <div class="chip"><i style="background:#0B1A1D"></i><div><b>Night water</b><code>#0B1A1D · bg dark</code></div></div>
+      <div class="chip"><i style="background:#10252A"></i><div><b>Deep water</b><code>#10252A · surface</code></div></div>
+      <div class="chip"><i style="background:#4FD1C5"></i><div><b>Pool</b><code>#4FD1C5 · accent dark</code><code>#136C65 · accent light</code></div></div>
+      <div class="chip"><i style="background:#ED8063"></i><div><b>Coral</b><code>#ED8063 · people, warmth</code><code>#B4482D · on light</code></div></div>
+      <div class="chip"><i style="background:#F6FAFC"></i><div><b>Moonlight</b><code>#F6FAFC · bg light, text dark</code></div></div>
+      <div class="chip"><i style="background:#151515"></i><div><b>Graphite</b><code>#151515 · Cutting Room</code></div></div>
+      <div class="chip"><i style="background:#44E07A"></i><div><b>Key green</b><code>#44E07A · Cutting Room accent</code></div></div>
+      <div class="chip"><i style="background:#F5C542"></i><div><b>Grease pencil</b><code>#F5C542 · Cutting Room second</code></div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-type">
+    <h2 id="h-type">Type</h2>
+    <p>Three faces, each with one job. Satoshi is a logged choice (it is very common; the owner likes it). Mozilla Headline and Spline Sans Mono keep the product from looking like every other Satoshi app.</p>
+    <div style="margin-top:18px">
+      <div class="type-row"><div><b>Mozilla Headline</b><small>Display · titles · OFL</small></div><div class="t-display">The Long Reflection</div></div>
+      <div class="type-row"><div><b>Satoshi</b><small>Interface · ITF Free Font Licence</small></div><div class="t-ui">Resuming at 16:42 · Start over</div></div>
+      <div class="type-row"><div><b>Spline Sans Mono</b><small>Numbers, stats, config · OFL</small></div><div class="t-mono">23.976 fps → 59.94 fps (2.5×, FG on)</div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-voice">
+    <h2 id="h-voice">Voice</h2>
+    <p>Calm, plain and specific. Say what happened and what to do next. Name people in parties. Never blame the user.</p>
+    <div class="voice">
+      <div class="tile"><small>Instead of “Decoder error 0x8007”</small><p>Hardware decoding failed for this file, using CPU. Playback continues.</p></div>
+      <div class="tile"><small>Instead of “Peer desync detected”</small><p>Waiting for Jun… Everyone resumes together.</p></div>
+      <div class="tile"><small>Instead of “NAT traversal failed”</small><p>Your internet provider shares one address between many homes, so friends outside your network can’t connect directly. Pick a fallback.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-sound">
+    <h2 id="h-sound">Sound</h2>
+    <p>Water-like cues, synthesised in code, off by default. Each one also appears on screen. Press to hear them (this page only plays sound when you press).</p>
+    <div class="snd" role="group" aria-label="Sound previews">
+      <button data-s="join">Someone joins</button><button data-s="leave">Someone leaves</button><button data-s="chat">Chat message</button><button data-s="react">Reaction</button><button data-s="sync">Everyone in sync</button><button data-s="error">Something failed</button><button data-s="tick">Tick</button><button data-s="shot">Screenshot</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-motion">
+    <h2 id="h-motion">Motion</h2>
+    <p>Things move like water: soft springs with about 4% overshoot, nothing linear except progress. Reactions rise like bubbles; panels slide in and settle. With reduced motion, everything cross-fades instead.</p>
+  </section>
+
+  <section aria-labelledby="h-rules" class="grid">
+    <div class="tile"><h2 id="h-rules">Do</h2><ul class="dd"><li><b>✓</b>Put the icon on dark or Moonlight backgrounds</li><li><b>✓</b>Use coral for people and pool for the product</li><li><b>✓</b>Keep the wave under the triangle</li></ul></div>
+    <div class="tile"><h2>Don’t</h2><ul class="dd dont"><li><b>✕</b>Recolour the triangle red or orange (reads as other players)</li><li><b>✕</b>Add gloss, bevels or drop shadows to the mark</li><li><b>✕</b>Use key green for “recording” states</li></ul></div>
+  </section>
+</main>
+<script src="../js/sound.js"></script>
+<script>
+  document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => SOUND.preview(b.dataset.s)));
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+1
+00:00:00,200 --> 00:00:01,400
+24 frames.
+
+2
+00:00:01,500 --> 00:00:03,800
+60.
+
+3
+00:00:04,600 --> 00:00:06,800
+Player
+
+4
+00:00:07,000 --> 00:00:08,900
+Every frame, in step.
+
+5
+00:00:09,400 --> 00:00:12,900
+Picks up where you left off.
+
+6
+00:00:13,500 --> 00:00:15,300
+Smoother.
+
+7
+00:00:15,500 --> 00:00:16,900
+Sharper. On your own GPU.
+
+8
+00:00:17,300 --> 00:00:20,900
+Subtitles that fit, even when they
+drift.
+
+9
+00:00:21,300 --> 00:00:23,900
+Watch together.
+
+10
+00:00:21,500 --> 00:00:23,200
+[bells as four friends join]
+
+11
+00:00:24,000 --> 00:00:26,900
+From your own computer. No cloud.
+
+12
+00:00:26,000 --> 00:00:27,000
+[a calm chord: in sync]
+
+13
+00:00:27,000 --> 00:00:30,400
+Every key. Every theme. Every setting.
+
+14
+00:00:31,200 --> 00:00:35,000
+Player, with Xen watch parties. Design
+concept · Windows · macOS · Linux

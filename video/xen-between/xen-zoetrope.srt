@@ -1,0 +1,42 @@
+1
+00:00:00,000 --> 00:00:02,000
+[Projector clicking] One second of film:
+24 frames.
+
+2
+00:00:02,000 --> 00:00:04,000
+Film is just 24 stills a second.
+
+3
+00:00:05,000 --> 00:00:07,300
+And between them? Nothing.
+
+4
+00:00:08,000 --> 00:00:09,000
+[Glass chime] 24 → 60 frames per second.
+
+5
+00:00:09,000 --> 00:00:11,400
+Xen plays the frames in between.
+
+6
+00:00:11,700 --> 00:00:16,900
+Frame generation. 24 in, 60 out.
+
+7
+00:00:17,200 --> 00:00:22,900
+Two marks. Offset and drift, both fixed.
+
+8
+00:00:23,200 --> 00:00:27,900
+720p in. 1440p out. Upscaled before
+subtitles, so the text stays sharp.
+
+9
+00:00:28,300 --> 00:00:34,900
+Watch together. No server. No account.
+
+10
+00:00:35,000 --> 00:00:40,000
+Xen. Play the frames in between. GPU-first
+video player for Windows, Linux and macOS.

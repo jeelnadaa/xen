@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>
+  /* MWG dark-mode-toggle: apply stored scheme before paint (no flash). */
+  try {
+    document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('player.scheme') ?? 'light dark';
+    const r = document.documentElement, g = k => localStorage.getItem('player.' + k);
+    if (g('palette')) r.dataset.palette = g('palette');
+    if (g('contrast')) r.dataset.contrast = g('contrast');
+    if (g('ui')) r.dataset.ui = g('ui');
+    if (g('transparency')) r.dataset.transparency = g('transparency');
+  } catch (e) { /* storage blocked: theme still follows the system */ }
+</script>
+<title>Xen — design prototype</title>
+<meta name="description" content="Design prototype for Xen, a fast keyboard-first video player with watch parties built in.">
+<meta name="theme-color" content="#111619">
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="brand/app-icon-180.png">
+<meta property="og:title" content="Xen — every frame, in step">
+<meta property="og:description" content="A fast, keyboard-first video player with watch parties hosted from your own computer.">
+<meta property="og:image" content="brand/og-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..100,500..700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#stage">Skip to player</a>
+
+<div class="app" id="app" data-view="home" data-dock="" data-party="off" data-playing="false" data-idle="false">
+
+  <!-- ========================= TITLE BAR ========================= -->
+  <header class="titlebar" id="titlebar">
+    <div class="tb-left">
+      <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><use href="#brand-mark"/></svg></span>
+      <nav class="menubar" aria-label="Application menu">
+        <button class="mb" data-menu="m-file" aria-haspopup="menu">File</button>
+        <button class="mb" data-menu="m-playback" aria-haspopup="menu">Playback</button>
+        <button class="mb" data-menu="m-subs" aria-haspopup="menu">Subtitles</button>
+        <button class="mb" data-menu="m-video" aria-haspopup="menu">Video</button>
+        <button class="mb" data-menu="m-xen" aria-haspopup="menu">Xen</button>
+        <button class="mb" data-menu="m-help" aria-haspopup="menu">Help</button>
+      </nav>
+    </div>
+    <div class="tb-center" id="tb-title"><span class="tb-file">Xen</span></div>
+    <div class="tb-right">
+      <button class="tour-chip" id="tour-btn" data-cmd="tour" aria-controls="tour" aria-expanded="false">
+        <svg class="i"><use href="#i-layers"/></svg><span>Design tour</span>
+      </button>
+      <button class="tb-btn" data-cmd="palette" data-tip="Command palette" data-keys="Ctrl+Shift+P" aria-label="Command palette"><svg class="i"><use href="#i-command"/></svg></button>
+      <button class="tb-btn" data-cmd="settings" data-tip="Settings" data-keys="Ctrl+," aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
+      <div class="caption" aria-hidden="true">
+        <span class="cap"><svg class="i"><use href="#i-minimize"/></svg></span>
+        <span class="cap"><svg class="i"><use href="#i-maximize"/></svg></span>
+        <span class="cap cap-close"><svg class="i"><use href="#i-close"/></svg></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- ========================= STAGE ========================= -->
+    <main class="stage" id="stage" tabindex="-1" aria-label="Xen">
+
+      <!-- ---------- HOME / EMPTY WINDOW ---------- -->
+      <section class="home" id="home" aria-labelledby="home-h">
+        <canvas class="caustics" id="caustics" aria-hidden="true"></canvas>
+        <div class="home-inner">
+          <div class="restore" id="restore" role="status">
+            <svg class="i"><use href="#i-history"/></svg>
+            <p><b>Xen closed unexpectedly last time.</b> Your playlist, position and subtitle edits were saved.</p>
+            <button class="btn btn-accent btn-sm" data-cmd="restore-session">Restore previous session</button>
+            <button class="btn btn-ghost btn-sm" data-cmd="dismiss-restore">Not now</button>
+          </div>
+
+          <div class="home-hero">
+            <h1 id="home-h" class="home-title">Drop a video,<br> a folder or a&nbsp;link.</h1>
+            <p class="home-sub">Xen finds the rest of the series, remembers your place, and keeps everyone in a watch party in sync.</p>
+            <div class="home-actions">
+              <button class="btn btn-accent btn-lg" data-cmd="open-file"><svg class="i"><use href="#i-file"/></svg>Open file<kbd>Ctrl O</kbd></button>
+              <button class="btn btn-lg" data-cmd="open-url"><svg class="i"><use href="#i-globe"/></svg>Open link<kbd>Ctrl V</kbd></button>
+              <button class="btn btn-lg" data-cmd="join-party"><svg class="i"><use href="#i-xen"/></svg>Join a party</button>
+            </div>
+          </div>
+
+          <section class="shelf" aria-labelledby="cw-h">
+            <div class="shelf-head">
+              <h2 id="cw-h">Continue watching</h2>
+              <button class="btn btn-ghost btn-sm" data-cmd="history"><svg class="i"><use href="#i-history"/></svg>History</button>
+            </div>
+            <ul class="cards" id="continue-list"></ul>
+          </section>
+
+          <section class="shelf" aria-labelledby="rf-h">
+            <div class="shelf-head"><h2 id="rf-h">Recent files</h2><span class="shelf-note" id="incog-note"></span></div>
+            <ul class="recent" id="recent-list"></ul>
+          </section>
+        </div>
+        <div class="drop-hint" aria-hidden="true"><svg class="i"><use href="#i-download"/></svg>Drop to play — files, folders or links</div>
+      </section>
+
+      <!-- ---------- VIDEO ---------- -->
+      <div class="video" id="video" aria-hidden="true">
+        <canvas id="film" class="film"></canvas>
+        <div class="compare" id="compare" hidden>
+          <span class="cmp-label cmp-l">Original · bilinear</span>
+          <span class="cmp-label cmp-r">Balanced · FSRCNNX ×2</span>
+          <div class="cmp-handle" id="cmp-handle"></div>
+        </div>
+        <div class="subs-layer" id="subs-layer">
+          <p class="sub sub-2" id="sub-2" lang="ja"></p>
+          <p class="sub sub-1" id="sub-1"></p>
+        </div>
+        <div class="reactions" id="reactions"></div>
+      </div>
+
+      <!-- ---------- AUDIO-ONLY ---------- -->
+      <div class="audio-only" id="audio-only" hidden>
+        <div class="ao-art" aria-hidden="true"></div>
+        <canvas class="ao-viz" id="ao-viz" aria-hidden="true"></canvas>
+        <p class="ao-title">Tidewater — Original Soundtrack<br><span>Track 3 · Low Tide Theme</span></p>
+      </div>
+
+      <!-- ---------- TOP OVERLAY ---------- -->
+      <div class="topbar osd-fade" id="topbar">
+        <div class="tb-titles">
+          <p class="now-title" id="now-title">Tidewater</p>
+          <p class="now-sub" id="now-sub">S01E05 · The Long Reflection · <span id="now-chapter">Opening</span></p>
+        </div>
+        <button class="party-badge" id="party-badge" data-cmd="dock party" hidden aria-describedby="party-badge-tip">
+          <span class="pb-faces" id="pb-faces"></span>
+          <span class="pb-count"><span id="pb-count">4</span> watching</span>
+          <span class="pb-health" id="pb-health"><span class="dot ok"></span>In sync</span>
+        </button>
+        <div class="pb-tip" id="party-badge-tip" popover="manual" role="tooltip"></div>
+      </div>
+
+      <!-- ---------- OSD / overlays ---------- -->
+      <div class="osd-center" id="osd-center" aria-hidden="true"></div>
+      <div class="fps" id="fps" hidden aria-label="Performance overlay"></div>
+      <aside class="info-panel" id="info-panel" hidden aria-labelledby="info-h"></aside>
+
+      <button class="skip-intro" id="skip-intro" hidden data-cmd="skip-intro">Skip opening<span class="skip-meter"></span></button>
+
+      <aside class="upnext" id="upnext" hidden aria-labelledby="upnext-h">
+        <div class="un-thumb" id="un-thumb"></div>
+        <div class="un-body">
+          <p class="un-eyebrow" id="upnext-h">Up next in <span id="un-count">5</span>s</p>
+          <p class="un-title">S01E06 · Harbour Lights</p>
+          <div class="un-actions">
+            <button class="btn btn-accent btn-sm" data-cmd="play-next-now">Play now</button>
+            <button class="btn btn-sm" data-cmd="cancel-upnext">Cancel</button>
+          </div>
+        </div>
+        <svg class="un-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/></svg>
+      </aside>
+
+      <div class="waiting" id="waiting" hidden role="status">
+        <div class="wait-card">
+          <div class="wait-faces" id="wait-faces"></div>
+          <p class="wait-title">Waiting for <b id="wait-who">Jun</b>…</p>
+          <p class="wait-sub">Buffering on their end. Everyone resumes together. <span id="wait-timer">Gives up in 0:28</span></p>
+          <div class="wait-actions">
+            <button class="btn btn-sm" data-cmd="xen-continue-without">Continue without Jun</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-overlay" id="chat-overlay" hidden aria-hidden="true"></div>
+
+      <div class="drop-overlay" id="drop-overlay" aria-hidden="true"><div><svg class="i"><use href="#i-download"/></svg><p>Add to playlist</p><span>Release to queue after the current episode · hold Shift to play now</span></div></div>
+
+      <!-- ---------- OSC (on-screen controller) ---------- -->
+      <div class="osc osd-fade" id="osc" role="group" aria-label="Playback controls">
+        <div class="seek" id="seek">
+          <div class="seek-hover" id="seek-hover" aria-hidden="true">
+            <div class="sh-thumb" id="sh-thumb"><canvas id="sh-canvas" width="192" height="108"></canvas></div>
+            <p class="sh-time"><b id="sh-time">0:00</b> · <span id="sh-chapter">Opening</span></p>
+          </div>
+          <div class="seek-rail" aria-hidden="true">
+            <div class="seek-buffer" id="seek-buffer"></div>
+            <div class="seek-fill" id="seek-fill"></div>
+            <div class="seek-ab" id="seek-ab" hidden></div>
+            <div class="seek-chapters" id="seek-chapters"></div>
+            <div class="seek-faces" id="seek-faces"></div>
+          </div>
+          <input type="range" class="seek-input" id="seek-input" min="0" max="2452" step="0.1" value="0" aria-label="Seek" aria-valuetext="0:00 of 40:52">
+        </div>
+        <div class="osc-row">
+          <div class="osc-group">
+            <button class="ob ob-play" id="btn-play" data-cmd="toggle-pause" data-tip="Play" data-keys="Space" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button>
+            <button class="ob" data-cmd="prev" data-tip="Previous episode" data-keys="Shift P" aria-label="Previous episode"><svg class="i"><use href="#i-prev"/></svg></button>
+            <button class="ob" data-cmd="next" data-tip="Next episode" data-keys="Shift N" aria-label="Next episode"><svg class="i"><use href="#i-next"/></svg></button>
+            <div class="vol" id="vol">
+              <button class="ob" id="btn-mute" data-cmd="mute" data-tip="Mute" data-keys="M" aria-label="Mute"><svg class="i"><use href="#i-volume"/></svg></button>
+              <input type="range" class="range vol-input" id="vol-input" min="0" max="200" step="1" value="80" aria-label="Volume" aria-valuetext="80%">
+              <span class="vol-amp" id="vol-amp" hidden>Boost</span>
+            </div>
+            <button class="ob ob-time" id="btn-time" data-cmd="toggle-remaining" data-tip="Show remaining time" aria-label="Elapsed and remaining time, click to toggle">
+              <span id="t-cur">0:00</span><span class="t-sep">/</span><span id="t-dur">40:52</span><span class="t-ends" id="t-ends"></span>
+            </button>
+          </div>
+          <div class="osc-group osc-right">
+            <button class="ob ob-text" data-menu="m-speed" data-tip="Speed" data-keys="[ ]" aria-haspopup="menu" aria-label="Speed, 1×"><span id="speed-label">1×</span></button>
+            <button class="ob" data-menu="m-subtracks" data-tip="Subtitles" data-keys="V" aria-haspopup="menu" aria-label="Subtitles"><svg class="i"><use href="#i-cc"/></svg></button>
+            <button class="ob" data-menu="m-audiotracks" data-tip="Audio track" data-keys="Shift A" aria-haspopup="menu" aria-label="Audio track"><svg class="i"><use href="#i-audio"/></svg></button>
+            <button class="ob" id="btn-enhance" data-cmd="enhance" data-tip="Upscaling and frame generation" data-keys="E" aria-label="Upscaling and frame generation" aria-expanded="false" aria-controls="enhance"><svg class="i"><use href="#i-sparkle"/></svg><span class="ob-dot" id="fg-dot"></span></button>
+            <button class="ob" data-cmd="dock playlist" data-tip="Playlist" data-keys="L" aria-label="Playlist" aria-controls="dock"><svg class="i"><use href="#i-list"/></svg></button>
+            <button class="ob ob-xen" id="btn-xen" data-cmd="xen" data-tip="Xen watch party" data-keys="X" aria-label="Xen watch party"><svg class="i"><use href="#i-xen"/></svg><span class="ob-badge" id="chat-unread" hidden>3</span></button>
+            <button class="ob" data-cmd="pip" data-tip="Picture in picture" data-keys="P" aria-label="Picture in picture"><svg class="i"><use href="#i-pip"/></svg></button>
+            <button class="ob" data-menu="m-more" data-tip="More" aria-haspopup="menu" aria-label="More controls"><svg class="i"><use href="#i-more"/></svg></button>
+            <button class="ob" id="btn-full" data-cmd="fullscreen" data-tip="Fullscreen" data-keys="F11 · double-click" aria-label="Fullscreen"><svg class="i"><use href="#i-full"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- ENHANCE PANEL (upscaling + frame gen quick panel) ---------- -->
+      <section class="enhance" id="enhance" popover="auto" aria-labelledby="enh-h">
+        <header class="enh-head">
+          <h2 id="enh-h">Picture</h2>
+          <span class="tier-chip"><svg class="i"><use href="#i-chip"/></svg>RTX-class GPU · High tier</span>
+        </header>
+        <div class="enh-sec">
+          <div class="enh-row"><h3>Upscaling</h3><span class="enh-res">720p → 1440p</span></div>
+          <div class="preset-grid" role="radiogroup" aria-label="Upscaling preset" id="up-presets"></div>
+          <p class="enh-note" id="up-note"></p>
+        </div>
+        <div class="enh-sec">
+          <div class="enh-row">
+            <h3>Frame generation</h3>
+            <label class="sw"><input type="checkbox" switch id="fg-on" checked><span>On</span></label>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Frame generation tier" id="fg-tiers"></div>
+          <div class="enh-grid">
+            <label class="field"><span>Mode</span>
+              <select id="fg-mode"><option>Adaptive · match 59.94 Hz</option><option>Fixed 2×</option><option>Fixed 3×</option><option>Fixed 4×</option></select></label>
+            <label class="field"><span>Content</span>
+              <select id="fg-content"><option>Animation (handles 2s and 3s)</option><option>Live action</option><option>Screen recording</option></select></label>
+          </div>
+          <label class="field field-range"><span>Flow scale <output id="fg-flow-out">75%</output></span>
+            <input type="range" class="range" id="fg-flow" aria-label="Flow scale" min="30" max="100" step="5" value="75" aria-describedby="fg-flow-help"></label>
+          <p class="enh-help" id="fg-flow-help">Lower is faster with fewer artifacts on fast motion, but less precise.</p>
+        </div>
+        <footer class="enh-foot">
+          <button class="btn btn-sm" data-cmd="compare"><svg class="i"><use href="#i-split"/></svg>Compare A/B<kbd>C</kbd></button>
+          <button class="btn btn-sm" data-cmd="fps"><svg class="i"><use href="#i-gauge"/></svg>FPS overlay<kbd>F</kbd></button>
+          <button class="btn btn-ghost btn-sm" data-cmd="settings framegen">All picture settings<svg class="i"><use href="#i-arrowRight"/></svg></button>
+        </footer>
+      </section>
+    </main>
+
+    <!-- ========================= DOCK ========================= -->
+    <aside class="dock" id="dock" aria-label="Side panel" hidden>
+      <header class="dock-head">
+        <div class="dock-tabs" role="tablist" aria-label="Panels" id="dock-tabs">
+          <button role="tab" id="tab-playlist" aria-controls="pane-playlist" data-cmd="dock playlist"><svg class="i"><use href="#i-list"/></svg>Playlist</button>
+          <button role="tab" id="tab-party" aria-controls="pane-party" data-cmd="dock party"><svg class="i"><use href="#i-xen"/></svg>Party<span class="tab-badge" id="tab-party-badge" aria-hidden="true" hidden>3</span></button>
+          <button role="tab" id="tab-subs" aria-controls="pane-subs" data-cmd="dock subs"><svg class="i"><use href="#i-cc"/></svg>Subtitles</button>
+        </div>
+        <button class="icon-btn" data-cmd="dock-close" aria-label="Close panel" data-tip="Close panel" data-keys="Esc"><svg class="i"><use href="#i-close"/></svg></button>
+      </header>
+
+      <!-- Playlist -->
+      <section class="pane" id="pane-playlist" role="tabpanel" aria-labelledby="tab-playlist" hidden>
+        <div class="pl-series">
+          <div class="pl-series-text">
+            <p class="eyebrow">Series detected · 11 of 12 episodes</p>
+            <h2 class="pl-title">Tidewater · Season 1</h2>
+          </div>
+          <button class="icon-btn" data-menu="m-plsort" aria-haspopup="menu" aria-label="Sort and playlist options" data-tip="Sort and options"><svg class="i"><use href="#i-sort"/></svg></button>
+        </div>
+        <div class="pl-progress" aria-label="Season progress: 4 watched, 1 in progress, 6 unwatched">
+          <span style="--w:36%" class="pp-watched"></span><span style="--w:9%" class="pp-partial"></span>
+        </div>
+        <p class="pl-help" id="pl-help">Drag to reorder, or focus an item and press <kbd>Alt ↑</kbd> <kbd>Alt ↓</kbd>.</p>
+        <ol class="playlist" id="playlist" aria-describedby="pl-help"></ol>
+        <footer class="pane-foot">
+          <button class="btn btn-sm" data-cmd="open-file"><svg class="i"><use href="#i-plus"/></svg>Add files</button>
+          <button class="btn btn-ghost btn-sm" data-cmd="save-playlist"><svg class="i"><use href="#i-download"/></svg>Save as M3U</button>
+          <span class="pl-eof"><label class="field-inline">At the end <select id="pl-eof"><option>Play next</option><option>Stop</option><option>Loop</option><option>Close</option></select></label></span>
+        </footer>
+      </section>
+
+      <!-- Party -->
+      <section class="pane" id="pane-party" role="tabpanel" aria-labelledby="tab-party" hidden>
+        <div class="party-empty" id="party-empty">
+          <div class="pe-art" aria-hidden="true"><span></span><span></span><span></span></div>
+          <h2>Watch together, from your own computer</h2>
+          <p>Start a Xen party and friends join with a code. No accounts, no cloud: the party, chat and video stay on your machine.</p>
+          <div class="pe-actions">
+            <button class="btn btn-accent" data-cmd="start-party"><svg class="i"><use href="#i-xen"/></svg>Start party</button>
+            <button class="btn" data-cmd="join-party">Join with a code</button>
+          </div>
+        </div>
+        <div class="party" id="party" hidden>
+          <div class="party-top">
+            <div>
+              <p class="eyebrow"><span class="dot ok"></span><span id="party-mode-label">Sync only · LAN + internet</span></p>
+              <h2 class="party-name" id="party-name">Friday at Ria's</h2>
+            </div>
+            <button class="btn btn-sm" data-cmd="invite"><svg class="i"><use href="#i-link"/></svg>Invite</button>
+            <button class="icon-btn" data-menu="m-partymore" aria-haspopup="menu" aria-label="Party options" data-tip="Party options"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+          <div class="ptabs" role="tablist" aria-label="Party sections">
+            <button role="tab" id="pt-chat" aria-controls="pp-chat" aria-selected="true" data-cmd="ptab chat">Chat</button>
+            <button role="tab" id="pt-people" aria-controls="pp-people" aria-selected="false" data-cmd="ptab people">People <span class="count" id="people-count">4</span></button>
+            <button role="tab" id="pt-queue" aria-controls="pp-queue" aria-selected="false" data-cmd="ptab queue">Queue</button>
+          </div>
+          <div class="ppane" id="pp-people" role="tabpanel" aria-labelledby="pt-people" hidden>
+            <ul class="people" id="people"></ul>
+            <div class="perm">
+              <label class="field"><span>Who can control playback</span>
+                <select id="perm-control"><option>Everyone</option><option>Host and co-hosts</option><option>Per action…</option></select></label>
+              <label class="sw"><input type="checkbox" switch id="perm-vote"><span>Vote to seek or skip</span></label>
+            </div>
+          </div>
+          <div class="ppane chat-pane" id="pp-chat" role="tabpanel" aria-labelledby="pt-chat">
+            <ol class="chat" id="chat" aria-live="polite" aria-relevant="additions"></ol>
+            <p class="typing" id="typing" aria-live="polite"></p>
+            <div class="react-bar" role="group" aria-label="Quick reactions">
+              <button data-react="😂" aria-label="React laughing">😂</button><button data-react="😮" aria-label="React surprised">😮</button><button data-react="🔥" aria-label="React fire">🔥</button><button data-react="😭" aria-label="React crying">😭</button><button data-react="👏" aria-label="React applause">👏</button><button data-react="❤️" aria-label="React heart">❤️</button>
+            </div>
+            <form class="composer" id="composer">
+              <div class="reply-to" id="reply-to" hidden></div>
+              <label class="sr" for="chat-input">Message the party</label>
+              <textarea id="chat-input" rows="1" maxlength="500" placeholder="Message · type 12:40 to share a moment"></textarea>
+              <button class="icon-btn icon-accent" type="submit" aria-label="Send message"><svg class="i"><use href="#i-send"/></svg></button>
+            </form>
+          </div>
+          <div class="ppane" id="pp-queue" role="tabpanel" aria-labelledby="pt-queue" hidden>
+            <ol class="queue" id="queue"></ol>
+            <p class="pane-note">Anyone can add to the queue. <a href="#" data-cmd="perm-queue">Change who can</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subtitles -->
+      <section class="pane" id="pane-subs" role="tabpanel" aria-labelledby="tab-subs" hidden>
+        <div class="stabs" role="tablist" aria-label="Subtitle tools">
+          <button role="tab" id="st-style" aria-controls="sp-style" aria-selected="true" data-cmd="stab style">Style</button>
+          <button role="tab" id="st-sync" aria-controls="sp-sync" aria-selected="false" data-cmd="stab sync">Sync</button>
+          <button role="tab" id="st-find" aria-controls="sp-find" aria-selected="false" data-cmd="stab find">Find</button>
+          <button role="tab" id="st-tools" aria-controls="sp-tools" aria-selected="false" data-cmd="stab tools">Tools</button>
+        </div>
+        <div class="spane" id="sp-style" role="tabpanel" aria-labelledby="st-style"></div>
+        <div class="spane" id="sp-sync" role="tabpanel" aria-labelledby="st-sync" hidden></div>
+        <div class="spane" id="sp-find" role="tabpanel" aria-labelledby="st-find" hidden></div>
+        <div class="spane" id="sp-tools" role="tabpanel" aria-labelledby="st-tools" hidden></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Toast region (MWG persistent-toast-notifications) -->
+  <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+
+  <!-- PiP mini window -->
+  <div class="pip" id="pip" hidden>
+    <canvas id="pip-canvas" width="320" height="180" aria-hidden="true"></canvas>
+    <div class="pip-bar">
+      <button class="ob" data-cmd="toggle-pause" aria-label="Play or pause"><svg class="i"><use href="#i-pause"/></svg></button>
+      <span class="pip-time" id="pip-time">16:42</span>
+      <button class="ob" data-cmd="pip" aria-label="Back to the main window"><svg class="i"><use href="#i-external"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= MENUS (popover) ========================= -->
+<div id="menus"></div>
+
+<!-- Tooltip (single, shared) -->
+<div class="tip" id="tip" role="tooltip"></div>
+
+<!-- ========================= DIALOGS ========================= -->
+<dialog class="dlg dlg-palette" id="dlg-palette" closedby="any" aria-label="Command palette">
+  <div class="pal-search">
+    <svg class="i"><use href="#i-search"/></svg>
+    <input id="pal-input" type="text" aria-label="Search commands, settings and files" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" placeholder="Type a command, setting or file…" autocomplete="off" spellcheck="false" autofocus>
+    <kbd>Esc</kbd>
+  </div>
+  <ul class="pal-list" id="pal-list" role="listbox" aria-label="Results"></ul>
+  <footer class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Tab</kbd> show setting</span><span class="pal-count" id="pal-count"></span></footer>
+</dialog>
+
+<dialog class="dlg dlg-settings" id="dlg-settings" closedby="any" aria-labelledby="set-h">
+  <div class="set-wrap">
+    <nav class="set-nav" aria-label="Settings sections">
+      <h2 id="set-h">Settings</h2>
+      <label class="set-search"><svg class="i"><use href="#i-search"/></svg><span class="sr">Search settings</span><input id="set-q" type="search" placeholder="Search settings"></label>
+      <ul id="set-groups"></ul>
+    </nav>
+    <div class="set-body" id="set-body" tabindex="-1"></div>
+    <form method="dialog" class="set-close"><button class="icon-btn" aria-label="Close settings"><svg class="i"><use href="#i-close"/></svg></button></form>
+  </div>
+</dialog>
+
+<dialog class="dlg" id="dlg-url" closedby="any" aria-labelledby="url-h">
+  <form class="dlg-body" id="url-form" novalidate>
+    <h2 id="url-h">Open a link</h2>
+    <p class="dlg-sub">Direct files, HLS/DASH streams and any page yt-dlp supports.</p>
+    <label class="field"><span>Link</span>
+      <input id="url-in" type="url" inputmode="url" autocomplete="url" placeholder="https://" required autofocus aria-describedby="url-msg"></label>
+    <p class="field-msg" id="url-msg" aria-live="polite"></p>
+    <div class="url-result" id="url-result" hidden></div>
+    <details class="fold"><summary>Login, cookies and headers</summary>
+      <div class="fold-body">
+        <label class="field"><span>Cookies</span><select><option>None</option><option>From browser profile…</option><option>cookies.txt file…</option><option>Saved login (OS keychain)</option></select></label>
+        <label class="field"><span>Referer</span><input type="text" placeholder="Optional"></label>
+      </div>
+    </details>
+    <div class="dlg-actions">
+      <span class="ytdlp">yt-dlp 2026.11.02 · <a href="#" data-cmd="settings streaming">Manage</a></span>
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn btn-accent" type="submit" id="url-go">Play</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg dlg-sm" id="dlg-goto" closedby="any" aria-labelledby="goto-h">
+  <form class="dlg-body" id="goto-form" novalidate>
+    <h2 id="goto-h">Go to time</h2>
+    <label class="field"><span>Time</span><input id="goto-in" type="text" inputmode="numeric" placeholder="1:23:45, 83m or 45%" autocomplete="off" autofocus aria-describedby="goto-msg"></label>
+    <p class="field-msg" id="goto-msg" aria-live="polite">Number keys 0–9 jump to 0–90% anytime.</p>
+    <div class="dlg-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-accent" type="submit">Go</button></div>
+  </form>
+</dialog>
+
+<dialog class="dlg dlg-wide" id="dlg-party" closedby="any" aria-labelledby="party-h"></dialog>
+<dialog class="dlg" id="dlg-invite" closedby="any" aria-labelledby="inv-h"></dialog>
+<dialog class="dlg" id="dlg-join" closedby="any" aria-labelledby="join-h"></dialog>
+<dialog class="dlg dlg-sm" id="dlg-confirm" aria-labelledby="cf-h"></dialog>
+<dialog class="dlg" id="dlg-update" closedby="any" aria-labelledby="upd-h"></dialog>
+<dialog class="dlg dlg-wide" id="dlg-history" closedby="any" aria-labelledby="hist-h"></dialog>
+<dialog class="dlg dlg-wide" id="dlg-tools" closedby="any" aria-labelledby="tools-h"></dialog>
+
+<!-- ========================= DESIGN TOUR (prototype only) ========================= -->
+<aside class="tour" id="tour" hidden aria-labelledby="tour-h">
+  <header><h2 id="tour-h">Design tour</h2><p>Jump to any screen or state. This panel is part of the prototype, not the product.</p>
+    <button class="icon-btn" data-cmd="tour" aria-label="Close design tour"><svg class="i"><use href="#i-close"/></svg></button></header>
+  <div class="tour-themes" id="tour-themes"></div>
+  <div class="tour-list" id="tour-list"></div>
+</aside>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="brand-mark" viewBox="0 0 32 32">
+    <rect width="32" height="32" rx="9" fill="#111619"/>
+    <path d="M11 9.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.4 0-1.8L12.6 8.3c-.7-.4-1.6.1-1.6.9Z" fill="#4FD1C5"/>
+    <path d="M6 24.5c2.2-1.3 4.4-1.3 6.6 0s4.4 1.3 6.6 0 4.4-1.3 6.6 0" fill="none" stroke="#ED8063" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/player.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/xen.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

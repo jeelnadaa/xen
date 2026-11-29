@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Xen watch-party mark</title>
+  <rect width="512" height="512" rx="116" fill="#111619"/>
+  <circle cx="200" cy="256" r="108" fill="none" stroke="#4FD1C5" stroke-width="34"/>
+  <circle cx="312" cy="256" r="108" fill="none" stroke="#ED8063" stroke-width="34"/>
+  <path d="M256 164a108 108 0 0 1 0 184" fill="none" stroke="#F6FAFC" stroke-width="34" stroke-linecap="round"/>
+</svg>

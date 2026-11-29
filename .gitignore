@@ -1,0 +1,23 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Large rendered media (sources and scripts stay tracked)
+*.mp4
+*.mov
+*.webm
+*.wav
+!landing/assets/xen-launch-16x9.mp4
+**/out/
+**/frames/
+**/__pycache__/
+.dent/verify*/
+landing/.dent/
+design/**/.dent/
+
+# Local
+.env
+*.log
+/dist/
+/vendor-cache/
+.claude/settings.local.json

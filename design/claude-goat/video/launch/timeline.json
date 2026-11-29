@@ -1,0 +1,416 @@
+{
+ "_doc": "Player launch film 'Party Lines'. 120 bpm (beat 0.5 s, bar 2 s). Drives composition.html and score.py.",
+ "bpm": 120,
+ "fps": 30,
+ "duration": 35.0,
+ "scenes": [
+  0.0,
+  4.0,
+  9.0,
+  13.0,
+  17.0,
+  21.0,
+  27.0,
+  30.5
+ ],
+ "events": {
+  "slam24": 0.0,
+  "slide": 1.0,
+  "sixty": 1.5,
+  "lines": 2.5,
+  "converge": 4.0,
+  "draw": 4.6,
+  "dot": 6.2,
+  "promise": 7.0,
+  "tail": 8.4,
+  "app": 9.0,
+  "resume": 10.0,
+  "hover": 11.0,
+  "fps": 13.0,
+  "smoother": 13.5,
+  "split": 15.0,
+  "sharper": 15.5,
+  "sync": 17.0,
+  "late": 17.5,
+  "markA": 18.5,
+  "markB": 19.0,
+  "fit": 19.5,
+  "party": 21.0,
+  "joins": [
+   21.5,
+   22.0,
+   22.5,
+   23.0
+  ],
+  "react": 24.0,
+  "wait": 25.0,
+  "synced": 26.0,
+  "montage": 27.0,
+  "black": 30.5,
+  "final": 31.0,
+  "card": 32.0
+ },
+ "blur": [
+  [
+   0.9,
+   1.6
+  ],
+  [
+   2.4,
+   2.9
+  ],
+  [
+   3.8,
+   4.4
+  ],
+  [
+   8.6,
+   9.3
+  ],
+  [
+   12.8,
+   13.3
+  ],
+  [
+   16.8,
+   17.3
+  ],
+  [
+   20.8,
+   21.3
+  ],
+  [
+   26.8,
+   27.3
+  ],
+  [
+   30.9,
+   31.6
+  ]
+ ],
+ "sfx": [
+  {
+   "t": 0.0,
+   "kind": "impact",
+   "gain": 0.9
+  },
+  {
+   "t": 0.125,
+   "kind": "tick"
+  },
+  {
+   "t": 0.25,
+   "kind": "tick"
+  },
+  {
+   "t": 0.375,
+   "kind": "tick"
+  },
+  {
+   "t": 0.5,
+   "kind": "tick"
+  },
+  {
+   "t": 0.625,
+   "kind": "tick"
+  },
+  {
+   "t": 0.75,
+   "kind": "tick"
+  },
+  {
+   "t": 0.875,
+   "kind": "tick"
+  },
+  {
+   "t": 1.5,
+   "kind": "riser",
+   "dur": 0.5,
+   "gain": 0.6
+  },
+  {
+   "t": 1.5,
+   "kind": "hit",
+   "gain": 0.9
+  },
+  {
+   "t": 2.5,
+   "kind": "cloth_swish",
+   "gain": 0.6
+  },
+  {
+   "t": 4.0,
+   "kind": "riser",
+   "dur": 0.6,
+   "gain": 0.5
+  },
+  {
+   "t": 4.6,
+   "kind": "paper_flick",
+   "gain": 0.5
+  },
+  {
+   "t": 6.2,
+   "kind": "liquid_drop",
+   "gain": 0.8
+  },
+  {
+   "t": 7.0,
+   "kind": "stab"
+  },
+  {
+   "t": 9.0,
+   "kind": "impact",
+   "gain": 0.7
+  },
+  {
+   "t": 10.0,
+   "kind": "tick"
+  },
+  {
+   "t": 11.0,
+   "kind": "glass",
+   "hz": 1319,
+   "gain": 0.4
+  },
+  {
+   "t": 13.0,
+   "kind": "hit",
+   "gain": 0.7
+  },
+  {
+   "t": 13.5,
+   "kind": "air",
+   "dur": 0.4,
+   "gain": 0.5
+  },
+  {
+   "t": 15.0,
+   "kind": "cloth_swish",
+   "gain": 0.5
+  },
+  {
+   "t": 15.5,
+   "kind": "stab"
+  },
+  {
+   "t": 17.0,
+   "kind": "liquid_drop",
+   "gain": 0.7
+  },
+  {
+   "t": 18.5,
+   "kind": "liquid_drop",
+   "gain": 0.8
+  },
+  {
+   "t": 19.0,
+   "kind": "liquid_drop",
+   "gain": 0.8
+  },
+  {
+   "t": 19.5,
+   "kind": "glass",
+   "hz": 1047,
+   "gain": 0.5
+  },
+  {
+   "t": 21.0,
+   "kind": "impact",
+   "gain": 0.6
+  },
+  {
+   "t": 21.5,
+   "kind": "glass",
+   "hz": 784,
+   "gain": 0.5
+  },
+  {
+   "t": 22.0,
+   "kind": "glass",
+   "hz": 988,
+   "gain": 0.5
+  },
+  {
+   "t": 22.5,
+   "kind": "glass",
+   "hz": 1175,
+   "gain": 0.5
+  },
+  {
+   "t": 23.0,
+   "kind": "glass",
+   "hz": 1319,
+   "gain": 0.5
+  },
+  {
+   "t": 24.0,
+   "kind": "liquid_drop",
+   "gain": 0.5
+  },
+  {
+   "t": 24.25,
+   "kind": "liquid_drop",
+   "gain": 0.5
+  },
+  {
+   "t": 24.5,
+   "kind": "liquid_drop",
+   "gain": 0.5
+  },
+  {
+   "t": 26.0,
+   "kind": "glass",
+   "hz": 659,
+   "gain": 0.7
+  },
+  {
+   "t": 27.0,
+   "kind": "key"
+  },
+  {
+   "t": 27.5,
+   "kind": "key"
+  },
+  {
+   "t": 28.0,
+   "kind": "key"
+  },
+  {
+   "t": 28.5,
+   "kind": "key"
+  },
+  {
+   "t": 29.0,
+   "kind": "key"
+  },
+  {
+   "t": 29.5,
+   "kind": "key"
+  },
+  {
+   "t": 30.0,
+   "kind": "key"
+  },
+  {
+   "t": 31.0,
+   "kind": "riser",
+   "dur": 0.5,
+   "gain": 0.6
+  },
+  {
+   "t": 31.0,
+   "kind": "impact",
+   "gain": 0.8
+  },
+  {
+   "t": 32.0,
+   "kind": "logo"
+  }
+ ],
+ "music": {
+  "style": "pulse",
+  "from": 0.0,
+  "to": 35.0,
+  "key_hz": 110.0,
+  "lift": 9.0,
+  "drop": [
+   [
+    0.0,
+    1.5
+   ],
+   [
+    30.4,
+    31.0
+   ]
+  ],
+  "progression": [
+   [
+    0,
+    7,
+    12,
+    15
+   ],
+   [
+    -4,
+    3,
+    8,
+    12
+   ],
+   [
+    -7,
+    0,
+    5,
+    9
+   ],
+   [
+    -2,
+    5,
+    10,
+    14
+   ]
+  ]
+ },
+ "cues": [
+  {
+   "s": 0.2,
+   "e": 1.4,
+   "t": "24 frames."
+  },
+  {
+   "s": 1.5,
+   "e": 3.8,
+   "t": "60."
+  },
+  {
+   "s": 4.6,
+   "e": 6.8,
+   "t": "Player"
+  },
+  {
+   "s": 7.0,
+   "e": 8.9,
+   "t": "Every frame, in step."
+  },
+  {
+   "s": 9.4,
+   "e": 12.9,
+   "t": "Picks up where\nyou left off."
+  },
+  {
+   "s": 13.5,
+   "e": 15.3,
+   "t": "Smoother."
+  },
+  {
+   "s": 15.5,
+   "e": 16.9,
+   "t": "Sharper.\nOn your own GPU."
+  },
+  {
+   "s": 17.3,
+   "e": 20.9,
+   "t": "Subtitles\nthat fit, even\nwhen they drift."
+  },
+  {
+   "s": 21.3,
+   "e": 23.9,
+   "t": "Watch\ntogether."
+  },
+  {
+   "s": 24.0,
+   "e": 26.9,
+   "t": "From your\nown computer.\nNo cloud."
+  },
+  {
+   "s": 27.0,
+   "e": 30.4,
+   "t": "Every key. Every theme.\nEvery setting."
+  },
+  {
+   "s": 31.2,
+   "e": 35.0,
+   "t": "Player, with Xen watch parties.\nDesign concept \u00b7 Windows \u00b7 macOS \u00b7 Linux"
+  }
+ ]
+}

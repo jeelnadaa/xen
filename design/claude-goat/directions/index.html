@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player — three directions</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Mozilla+Headline:wdth,wght@75..100,400..700&family=Big+Shoulders:opsz,wght@10..72,500..900&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<style>
+  :root { color-scheme: dark; --page:#0d0d0d; --ink:#f4f4f4; --mut:#a8a8a8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 Satoshi, system-ui, sans-serif; }
+  header { padding: 40px 32px 8px; max-width: 1500px; margin: 0 auto; }
+  header h1 { font-size: clamp(28px, 4vw, 44px); line-height:1.05; letter-spacing:-0.02em; margin:0 0 8px; font-weight:900; }
+  header p { color: var(--mut); max-width: 70ch; margin: 0; }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 24px; padding: 28px 32px 56px; max-width: 1500px; margin: 0 auto; }
+  .tile { border-radius: 14px; overflow: hidden; display:flex; flex-direction:column; outline: 1px solid #2a2a2a; }
+  .tile .meta { padding: 22px 22px 24px; display:flex; flex-direction:column; gap: 14px; flex:1; }
+  .tag { font: 500 12px/1 "Fragment Mono", monospace; letter-spacing: .08em; text-transform: uppercase; opacity:.8; }
+  .tile h2 { margin: 0; font-size: 30px; line-height: 1.05; }
+  .concept { margin:0; }
+  .sw { display:flex; gap:6px; }
+  .sw span { flex:1; height: 40px; border-radius: 6px; position:relative; }
+  .sw span b { position:absolute; left:6px; bottom:4px; font: 500 10px/1 "Fragment Mono", monospace; }
+  dl { display:grid; grid-template-columns: 92px 1fr; gap: 6px 12px; margin: 0; font-size: 13.5px; }
+  dt { opacity: .7; }
+  dd { margin: 0; }
+  .rec { display:inline-block; padding: 4px 10px; border-radius: 99px; font: 700 12px/1.4 Satoshi; }
+
+  /* ---------- mini player shared ---------- */
+  .player { position: relative; aspect-ratio: 16/10; overflow:hidden; }
+  .player svg.scene { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .osc { position:absolute; left:0; right:0; bottom:0; padding: 10px 14px 12px; }
+  .row { display:flex; align-items:center; gap: 10px; }
+  .seek { position:relative; height: 18px; margin-bottom: 6px; }
+  .ico { width: 18px; height: 18px; flex: none; }
+  .grow { flex: 1; }
+  .chip { display:inline-flex; align-items:center; gap:6px; }
+
+  /* ---------- A: Projection Booth ---------- */
+  .a { background:#18140F; color:#FCF8F5; }
+  .a .meta { font-family: Satoshi; }
+  .a h2 { font-family: Satoshi; font-weight: 900; letter-spacing: -0.03em; }
+  .a .tag, .a .mono { font-family: "Fragment Mono", monospace; }
+  .a .player { background: #0f0c09; }
+  .a .osc { background: linear-gradient(transparent, rgba(16,12,8,.92) 38%); }
+  .a .seek .track { position:absolute; left:0; right:0; top:8px; height:2px; background:#47413A; }
+  .a .seek .fill { position:absolute; left:0; width:38%; top:8px; height:2px; background:#E8B54A; }
+  .a .seek .tick { position:absolute; top:3px; width:1px; height:12px; background:#AAA39B; }
+  .a .seek .head { position:absolute; left:38%; top:2px; width:2px; height:14px; background:#E8B54A; box-shadow: 0 0 10px #E8B54A; }
+  .a .tc { font: 400 22px/1 "Fragment Mono", monospace; letter-spacing: .02em; }
+  .a .lamp { width:7px; height:7px; border-radius:50%; background:#7fd18b; box-shadow: 0 0 8px #7fd18b; }
+  .a .label { font: 400 10.5px/1 "Fragment Mono", monospace; text-transform: uppercase; letter-spacing: .1em; color:#AAA39B; }
+  .a .panel { position:absolute; right:12px; top:12px; border:1px solid #3A342E; background: rgba(24,20,15,.88); padding: 8px 10px; border-radius: 6px; font: 400 11px/1.6 "Fragment Mono", monospace; }
+  .a .rec { background:#E8B54A; color:#18140F; }
+
+  /* ---------- B: Nightswim ---------- */
+  .b { background:#111619; color:#F6FAFC; }
+  .b h2 { font-family: "Mozilla Headline", Satoshi; font-weight: 700; font-stretch: 80%; font-size: 36px; letter-spacing: -0.01em; }
+  .b .player { background: #0b1114; }
+  .b .osc { margin: 12px; left:0; right:0; bottom:0; border-radius: 18px; background: rgba(17,22,25,.72); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.08); padding: 10px 14px; position:absolute; }
+  .b .seek .track { position:absolute; left:0; right:0; top:7px; height:4px; border-radius: 4px; background:#30363B; }
+  .b .seek .fill { position:absolute; left:0; width:38%; top:7px; height:4px; border-radius: 4px; background: linear-gradient(90deg, #4FD1C5 80%, #ED8063); }
+  .b .seek .head { position:absolute; left:calc(38% - 7px); top:2px; width:14px; height:14px; border-radius:50%; background:#F6FAFC; box-shadow: 0 0 0 4px rgba(79,209,197,.35); }
+  .b .tc { font: 500 13px/1 Satoshi; font-variant-numeric: tabular-nums; color:#9EA6AB; }
+  .b .faces { display:flex; }
+  .b .faces i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #111619; margin-left: -6px; display:grid; place-items:center; font: 700 10px/1 Satoshi; font-style: normal; color:#111619; }
+  .b .float { position:absolute; font-size: 20px; }
+  .b .bubble { position:absolute; left: 14px; top: 14px; background: rgba(17,22,25,.72); backdrop-filter: blur(10px); padding: 6px 10px; border-radius: 12px 12px 12px 4px; font-size: 12px; border:1px solid rgba(255,255,255,.08); }
+  .b .rec { background:#4FD1C5; color:#111619; }
+
+  /* ---------- C: Cutting Room ---------- */
+  .c { background:#151515; color:#F9F9F9; }
+  .c h2 { font-family: "Big Shoulders", Satoshi; font-weight: 900; font-size: 44px; text-transform: uppercase; letter-spacing: 0.01em; line-height: .9; }
+  .c .tile, .c { border-radius: 2px; }
+  .c .player { background:#000; }
+  .c .osc { background: #151515; padding: 0; border-top: 2px solid #44E07A; }
+  .c .seek { height: 26px; margin:0; background: repeating-linear-gradient(90deg, #2E2E2E 0 1px, transparent 1px 12px); }
+  .c .seek .fill { position:absolute; left:0; top:0; bottom:0; width:38%; background: rgba(68,224,122,.16); }
+  .c .seek .head { position:absolute; left:38%; top:0; bottom:0; width:2px; background:#44E07A; }
+  .c .seek .ch { position:absolute; top:0; height: 26px; padding: 0 4px; font: 800 10px/26px "Big Shoulders"; letter-spacing:.08em; text-transform: uppercase; color:#A4A4A4; border-left: 2px solid #F9F9F9; }
+  .c .tc { font: 800 26px/1 "Big Shoulders"; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .c .row { padding: 8px 12px; }
+  .c .slate { position:absolute; left:12px; top:12px; background:#F9F9F9; color:#151515; padding: 4px 8px; font: 900 13px/1.1 "Big Shoulders"; text-transform: uppercase; letter-spacing: .06em; }
+  .c .rec { background:#44E07A; color:#151515; border-radius: 0; }
+  .c .sw span { border-radius: 0; }
+  .c.tile { border-radius: 2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .b .float { animation: rise 4s ease-out infinite; }
+    .b .float:nth-of-type(2) { animation-delay: 1.4s; }
+    @keyframes rise { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(-90px); opacity: 0; } }
+    .a .lamp { animation: blink 2.4s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Player — pick a direction</h1>
+  <p>Three genuinely different directions for the same app. Each tile shows the player mid-film with a Xen watch party running. Every colour pair is contrast-checked in light and dark; the light theme follows the same rules. The film in the frame is an original code-built scene.</p>
+</header>
+<main>
+
+<!-- ======================= A ======================= -->
+<article class="tile a" aria-labelledby="ta">
+  <div class="player" role="img" aria-label="Projection Booth player mockup: dusk scene, amber hairline seek bar with chapter ticks, large mono timecode, small instrument readout top right">
+    <svg class="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2238"/><stop offset=".55" stop-color="#c2714a"/><stop offset=".75" stop-color="#f0b066"/></linearGradient></defs>
+      <rect width="800" height="500" fill="url(#skyA)"/>
+      <circle cx="520" cy="300" r="46" fill="#fbe0a4"/>
+      <path d="M0 330 L120 260 L230 315 L360 240 L470 300 L600 230 L800 320 V500 H0Z" fill="#3b2a2e"/>
+      <path d="M0 380 L160 330 L300 370 L460 320 L640 370 L800 340 V500 H0Z" fill="#1d1519"/>
+      <rect x="0" y="420" width="800" height="80" fill="#120d10"/>
+      <rect x="300" y="404" width="260" height="6" fill="#0a0708"/><rect x="438" y="370" width="5" height="34" fill="#0a0708"/><circle cx="440" cy="364" r="6" fill="#0a0708"/>
+    </svg>
+    <div class="panel"><div><span class="label">src</span> 23.976 → 59.94 fps</div><div><span class="label">fg</span> T1 · flow 75% · 4.1 ms</div><div><span class="label">xen</span> 4 in sync · ±18 ms</div></div>
+    <div class="osc">
+      <div class="seek"><div class="track"></div><div class="fill"></div><span class="tick" style="left:8%"></span><span class="tick" style="left:22%"></span><span class="tick" style="left:71%"></span><span class="tick" style="left:93%"></span><div class="head"></div></div>
+      <div class="row">
+        <svg class="ico" viewBox="0 0 24 24" fill="#FCF8F5"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+        <span class="tc">00:16:42<span style="color:#807972">:11</span></span>
+        <span class="grow"></span>
+        <span class="chip"><span class="lamp"></span><span class="label">Xen · 4</span></span>
+        <span class="label">−24:10 · ends 21:42</span>
+      </div>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="tag">Direction A · Utilitarian, bent warm</span>
+    <h2 id="ta">Projection Booth</h2>
+    <p class="concept">The room behind the cinema wall: a quiet instrument panel where every lamp, dial and timecode is exact, lit by one tungsten bulb.</p>
+    <div class="sw" aria-label="Palette"><span style="background:#18140F;outline:1px solid #3A342E"><b style="color:#AAA39B">#18140F</b></span><span style="background:#322D27"><b style="color:#D5CEC7">#322D27</b></span><span style="background:#AAA39B"><b style="color:#18140F">#AAA39B</b></span><span style="background:#E8B54A"><b style="color:#18140F">#E8B54A</b></span><span style="background:#7fd18b"><b style="color:#18140F">sync</b></span></div>
+    <dl>
+      <dt>Type</dt><dd><b>Satoshi</b> for UI + <span class="mono">Fragment Mono</span> for every number, label and timecode</dd>
+      <dt>Shape</dt><dd>6–8 px corners, 1 px hairlines, ruled panels like a rack unit</dd>
+      <dt>Signature</dt><dd>Frame-accurate timecode as the hero; seek bar as a hairline with chapter ticks; status "lamps"</dd>
+      <dt>Motion</dt><dd>Precise and mechanical: short eases, needle-like scrubs, lamps that settle</dd>
+      <dt>Sound</dt><dd>Soft relay clicks and a warm low "tock" for party events</dd>
+      <dt>Fits / risk</dt><dd>Perfect for the FPS overlay, frame-gen and sync tools. Risk: can feel technical to casual party guests</dd>
+    </dl>
+    <span><span class="rec">Recommended</span></span>
+  </div>
+</article>
+
+<!-- ======================= B ======================= -->
+<article class="tile b" aria-labelledby="tb">
+  <div class="player" role="img" aria-label="Nightswim player mockup: floating rounded control island, avatars of party members, chat bubble, floating reactions">
+    <svg class="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="skyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2230"/><stop offset=".6" stop-color="#1d4a57"/><stop offset="1" stop-color="#0a1a22"/></linearGradient></defs>
+      <rect width="800" height="500" fill="url(#skyB)"/>
+      <circle cx="250" cy="120" r="34" fill="#e6f3ef"/>
+      <path d="M0 300 L140 250 L260 290 L420 220 L560 280 L800 240 V500 H0Z" fill="#0f2c35"/>
+      <rect y="320" width="800" height="180" fill="#082029"/>
+      <g fill="#cfe9e4" opacity=".55"><rect x="230" y="340" width="40" height="3"/><rect x="214" y="360" width="70" height="2"/><rect x="236" y="384" width="30" height="2"/></g>
+    </svg>
+    <div class="bubble"><b style="color:#ED8063">Ria</b> the reflection at 12:40 😮</div>
+    <span class="float" style="right:90px;bottom:90px">🔥</span><span class="float" style="right:120px;bottom:80px">😂</span>
+    <div class="osc">
+      <div class="seek"><div class="track"></div><div class="fill"></div><div class="head"></div></div>
+      <div class="row">
+        <svg class="ico" viewBox="0 0 24 24" fill="#F6FAFC"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+        <span class="tc">16:42 / 40:52</span>
+        <span class="grow"></span>
+        <span class="faces"><i style="background:#4FD1C5">S</i><i style="background:#ED8063">R</i><i style="background:#c7b6ff">M</i><i style="background:#f3d36b">J</i></span>
+      </div>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="tag">Direction B · Off-catalogue style card</span>
+    <h2 id="tb">Nightswim</h2>
+    <p class="concept">Friends floating in a pool at night: deep blue-green water, ripples of light, everyone drifting together at the same pace.</p>
+    <div class="sw" aria-label="Palette"><span style="background:#111619;outline:1px solid #30363B"><b style="color:#9EA6AB">#111619</b></span><span style="background:#292F33"><b style="color:#CAD0D5">#292F33</b></span><span style="background:#9EA6AB"><b style="color:#111619">#9EA6AB</b></span><span style="background:#4FD1C5"><b style="color:#111619">#4FD1C5</b></span><span style="background:#ED8063"><b style="color:#111619">#ED8063</b></span></div>
+    <dl>
+      <dt>Type</dt><dd><b style="font-family:'Mozilla Headline';font-stretch:80%">Mozilla Headline</b> (condensed) for titles + <b>Satoshi</b> for UI</dd>
+      <dt>Shape</dt><dd>16–20 px corners, a floating control island, soft translucent surfaces</dd>
+      <dt>Signature</dt><dd>People-first: avatars ride the seek bar; reactions float up like bubbles; ripple on sync</dd>
+      <dt>Motion</dt><dd>Fluid springs and ripples, slow ambient caustics in empty states</dd>
+      <dt>Sound</dt><dd>Water-drop plinks, soft bells on join</dd>
+      <dt>Fits / risk</dt><dd>Makes Xen feel warm and social. Risk: translucency over video costs GPU and can lower readability; pro tools feel less exact</dd>
+    </dl>
+  </div>
+</article>
+
+<!-- ======================= C ======================= -->
+<article class="tile c" aria-labelledby="tc">
+  <div class="player" role="img" aria-label="Cutting Room player mockup: solid black edit-bay control strip with green rule, chapter slates on the timeline, big condensed timecode">
+    <svg class="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="800" height="500" fill="#d9d4c9"/>
+      <rect x="0" y="0" width="800" height="300" fill="#e9e4d8"/>
+      <circle cx="600" cy="140" r="70" fill="#1a1a1a"/>
+      <path d="M0 300 L800 300 L800 500 L0 500Z" fill="#2b2b2b"/>
+      <rect x="150" y="190" width="14" height="110" fill="#1a1a1a"/><circle cx="157" cy="180" r="12" fill="#1a1a1a"/>
+      <rect x="0" y="296" width="800" height="4" fill="#1a1a1a"/>
+    </svg>
+    <span class="slate">Sc. 04 · Opening ends</span>
+    <div class="osc">
+      <div class="seek"><div class="fill"></div><span class="ch" style="left:0">OP</span><span class="ch" style="left:9%">Part A</span><span class="ch" style="left:70%">Part B</span><span class="ch" style="left:92%">ED</span><div class="head"></div></div>
+      <div class="row">
+        <svg class="ico" viewBox="0 0 24 24" fill="#F9F9F9"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>
+        <span class="tc">00:16:42</span>
+        <span class="grow"></span>
+        <span style="font: 800 13px/1 'Big Shoulders'; letter-spacing:.1em; text-transform:uppercase; color:#44E07A">Xen ● 4 live</span>
+      </div>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="tag" style="font-family:'Spline Sans Mono'">Direction C · Swiss, bent to an edit bay</span>
+    <h2 id="tc">Cutting Room</h2>
+    <p class="concept">An editor's bay at 2 a.m.: black bench, paper slates, chroma-key green tape marking exactly where the cut goes.</p>
+    <div class="sw" aria-label="Palette"><span style="background:#151515;outline:1px solid #353535"><b style="color:#A4A4A4">#151515</b></span><span style="background:#2E2E2E"><b style="color:#CFCFCF">#2E2E2E</b></span><span style="background:#F9F9F9"><b style="color:#151515">#F9F9F9</b></span><span style="background:#44E07A"><b style="color:#151515">#44E07A</b></span><span style="background:#A4A4A4"><b style="color:#151515">#A4A4A4</b></span></div>
+    <dl>
+      <dt>Type</dt><dd><b style="font-family:'Big Shoulders';text-transform:uppercase;letter-spacing:.04em">Big Shoulders</b> condensed for timecode and headings + <b>Satoshi</b> for UI + <span style="font-family:'Spline Sans Mono'">Spline Sans Mono</span></dd>
+      <dt>Shape</dt><dd>0–2 px corners, solid docked strips, no translucency, hard green rules</dd>
+      <dt>Signature</dt><dd>Chapters as paper slates on the timeline; a hard green "cut line" playhead</dd>
+      <dt>Motion</dt><dd>Snappy cuts and wipes, no drift; things slide in like clips onto a track</dd>
+      <dt>Sound</dt><dd>Tape-splice ticks, a pencil scratch for marks</dd>
+      <dt>Fits / risk</dt><dd>Very bold and graphic; great for subtitle sync and editing tools. Risk: loud for a calm movie night; green reads "recording"</dd>
+    </dl>
+  </div>
+</article>
+</main>
+</body>
+</html>
