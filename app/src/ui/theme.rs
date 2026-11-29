@@ -169,7 +169,7 @@ pub fn apply(ctx: &egui::Context, p: &Palette, scale: f32, reduce_motion: bool) 
         .into();
         s.spacing.item_spacing = egui::vec2(8.0, 8.0);
         s.spacing.button_padding = egui::vec2(12.0, 7.0);
-        s.spacing.interact_size = egui::vec2(32.0, 32.0);
+        s.spacing.interact_size = egui::vec2(32.0, 22.0);
         s.spacing.slider_width = 180.0;
         s.spacing.combo_width = 220.0;
         s.animation_time = if reduce_motion { 0.0 } else { 0.16 };
@@ -209,5 +209,6 @@ pub fn apply(ctx: &egui::Context, p: &Palette, scale: f32, reduce_motion: bool) 
         v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, p.muted);
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.border);
         v.slider_trailing_fill = true;
+        v.handle_shape = egui::style::HandleShape::Circle;
     });
 }

@@ -17,16 +17,18 @@ pub fn mono(text: impl Into<String>) -> RichText {
 
 /// A settings row: label + optional help on the left, control on the right.
 pub fn row(ui: &mut Ui, p: &Palette, label: &str, help: &str, add: impl FnOnce(&mut Ui)) {
-    ui.horizontal(|ui| {
+    let total = ui.available_width();
+    let control_w = (total * 0.42).clamp(160.0, 320.0);
+    ui.horizontal_top(|ui| {
         ui.set_min_height(40.0);
-        let w = ui.available_width();
-        ui.allocate_ui_with_layout(vec2((w * 0.5).max(200.0), 40.0), Layout::top_down(Align::Min), |ui| {
-            ui.label(RichText::new(label).family(theme::bold()));
+        ui.allocate_ui_with_layout(vec2(total - control_w - 12.0, 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_width(total - control_w - 12.0);
+            ui.add(egui::Label::new(RichText::new(label).family(theme::bold())).wrap());
             if !help.is_empty() {
-                ui.label(RichText::new(help).color(p.muted).size(12.0));
+                ui.add(egui::Label::new(RichText::new(help).color(p.muted).size(12.0)).wrap());
             }
         });
-        ui.with_layout(Layout::right_to_left(Align::Center), add);
+        ui.allocate_ui_with_layout(vec2(control_w, 36.0), Layout::right_to_left(Align::Center), add);
     });
     ui.add(egui::Separator::default().spacing(4.0));
 }
@@ -35,9 +37,13 @@ pub fn row(ui: &mut Ui, p: &Palette, label: &str, help: &str, add: impl FnOnce(&
 pub fn segmented(ui: &mut Ui, p: &Palette, value: &mut String, options: &[(&str, &str)]) -> bool {
     let mut changed = false;
     egui::Frame::new().fill(p.bg).corner_radius(10).inner_margin(3).stroke(Stroke::new(1.0, p.border)).show(ui, |ui| {
+        // Inside right-aligned rows the horizontal layout runs right to left: feed it reversed
+        // so the options still read left to right.
+        let rtl = ui.layout().prefer_right_to_left();
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            for (id, label) in options {
+            let ordered: Vec<&(&str, &str)> = if rtl { options.iter().rev().collect() } else { options.iter().collect() };
+            for (id, label) in ordered {
                 let sel = value == id;
                 let text = RichText::new(*label).color(if sel { p.on_accent } else { p.text });
                 let b = egui::Button::new(text).fill(if sel { p.accent } else { Color32::TRANSPARENT }).stroke(Stroke::NONE).corner_radius(8).min_size(vec2(0.0, 30.0));

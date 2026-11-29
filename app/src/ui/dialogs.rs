@@ -152,7 +152,14 @@ pub fn show(app: &mut App, ctx: &egui::Context, p: &Palette) {
                 ui.checkbox(&mut app.base.xen.upnp, "Open a port on my router (UPnP) for friends elsewhere");
                 ui.add_space(6.0);
                 widgets::muted(ui, p, "You're responsible for what you share. Xen is meant for friends.");
-                widgets::primary(ui, p, "Start party").clicked()
+                ui.horizontal(|ui| {
+                    let go = widgets::primary(ui, p, "Start party").clicked();
+                    if widgets::ghost(ui, p, "Cancel").clicked() {
+                        app.ui.dialog = Dialog::None;
+                    }
+                    go
+                })
+                .inner
             });
             if go {
                 app.save_settings();
@@ -179,7 +186,14 @@ pub fn show(app: &mut App, ctx: &egui::Context, p: &Palette) {
                 ui.label("Password (if the host set one)");
                 ui.add(egui::TextEdit::singleline(&mut app.pui.form_password).password(true));
                 widgets::muted(ui, p, "Open your copy of the same episode first; Xen checks that the files match.");
-                widgets::primary(ui, p, "Join").clicked()
+                ui.horizontal(|ui| {
+                    let go = widgets::primary(ui, p, "Join").clicked();
+                    if widgets::ghost(ui, p, "Cancel").clicked() {
+                        app.ui.dialog = Dialog::None;
+                    }
+                    go
+                })
+                .inner
             });
             if go {
                 app.save_settings();

@@ -29,13 +29,16 @@ pub fn show(app: &mut App, ctx: &egui::Context, p: &Palette) {
     }
     let mut open = true;
     let size = ctx.content_rect().size();
-    egui::Window::new(RichText::new("Settings").family(theme::display()).size(24.0))
+    let win = vec2((size.x - 48.0).clamp(560.0, 1000.0), (size.y - 170.0).clamp(380.0, 720.0));
+    egui::Window::new(RichText::new("Settings").family(theme::display()).size(26.0))
+        .id(egui::Id::new("settings-window"))
         .open(&mut open)
         .collapsible(false)
-        .resizable(true)
-        .default_size(vec2((size.x - 80.0).min(980.0), (size.y - 80.0).min(720.0)))
-        .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
+        .resizable(false)
+        .fixed_size(win)
+        .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 18.0))
         .show(ctx, |ui| {
+            ui.set_min_size(win);
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
                     ui.set_width(210.0);
@@ -52,13 +55,15 @@ pub fn show(app: &mut App, ctx: &egui::Context, p: &Palette) {
                     }
                 });
                 ui.separator();
-                egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    let before = app.base.clone();
-                    group(app, ui, p);
-                    if app.base != before {
-                        app.save_settings();
-                    }
+                ui.vertical(|ui| {
+                    egui::ScrollArea::vertical().id_salt("settings-scroll").auto_shrink([false; 2]).show(ui, |ui| {
+                        ui.set_width(ui.available_width() - 12.0);
+                        let before = app.base.clone();
+                        group(app, ui, p);
+                        if app.base != before {
+                            app.save_settings();
+                        }
+                    });
                 });
             });
         });

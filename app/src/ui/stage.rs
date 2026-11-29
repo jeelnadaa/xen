@@ -91,7 +91,12 @@ pub fn home(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                         let name = std::path::Path::new(&r.path).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or(r.path.clone());
                         let tc = if missing { p.muted } else { p.text };
                         ui.painter().text(rect.left_top() + vec2(10.0, 8.0), Align2::LEFT_TOP, &name, FontId::new(14.0, theme::bold()), tc);
-                        let dir = std::path::Path::new(&r.path).parent().map(|d| d.display().to_string()).unwrap_or_default();
+                        let mut dir = std::path::Path::new(&r.path).parent().map(|d| d.display().to_string()).unwrap_or_default();
+                        let max_chars = ((w - 220.0) / 8.0).max(20.0) as usize;
+                        if dir.chars().count() > max_chars {
+                            let tail: String = dir.chars().rev().take(max_chars - 1).collect::<Vec<_>>().into_iter().rev().collect();
+                            dir = format!("…{tail}");
+                        }
                         ui.painter().text(rect.left_top() + vec2(10.0, 28.0), Align2::LEFT_TOP, if r.is_stream { "Stream".to_string() } else { dir }, FontId::new(12.0, egui::FontFamily::Monospace), p.muted);
                         let right = if missing {
                             "Drive missing".to_string()
@@ -173,8 +178,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, frame: &mut eframe::Frame, p: &Pal
     if app.ui.hide_all {
         return;
     }
-    overlays(app, ui, rect, p, chrome_hidden || idle);
-    if !(chrome_hidden || idle) || app.player.st.paused {
+    let covered = app.ui.settings_open || app.ui.palette_open || app.ui.dialog != Dialog::None;
+    overlays(app, ui, rect, p, chrome_hidden || idle || covered);
+    if !covered && (!(chrome_hidden || idle) || app.player.st.paused) {
         island(app, ui, rect, p);
     }
 }
@@ -234,7 +240,8 @@ fn overlays(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette, quiet: bo
         info_panel(app, ui, rect, p);
     }
     // Skip opening/credits (M3) and Up next (M4) live in Areas so they're clickable.
-    if let Some((label, end)) = app.skip_target.clone() {
+    let covered = app.ui.settings_open || app.ui.palette_open || app.ui.dialog != Dialog::None;
+    if let Some((label, end)) = app.skip_target.clone().filter(|_| !covered) {
         if label == "auto" {
             app.run(&format!("seek-absolute {end}"));
         } else {
@@ -245,7 +252,7 @@ fn overlays(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette, quiet: bo
             });
         }
     }
-    if let Some(until) = app.up_next {
+    if let Some(until) = app.up_next.filter(|_| !covered) {
         let left = (until - app.time).max(0.0);
         let next = app.current.and_then(|c| app.playlist.iter().skip(c + 1).find(|i| i.gap.is_none())).map(|i| i.title.clone()).unwrap_or_default();
         egui::Area::new(egui::Id::new("upnext")).fixed_pos(rect.right_bottom() - vec2(360.0, 210.0)).show(ui.ctx(), |ui| {
@@ -302,7 +309,9 @@ fn stats_overlay(app: &App, ui: &mut egui::Ui, rect: Rect, p: &Palette, level: u
             if let Some(r) = &f.reason {
                 lines.push((format!("Reason: {r}"), p.warn));
             }
-            lines.push((format!("Generated share ≈ {:.0}%", s.generated_share * 100.0), p.text));
+            if fg_on {
+                lines.push((format!("Generated share ≈ {:.0}%", s.generated_share * 100.0), p.text));
+            }
         }
         lines.push((format!("Video {}×{} → {}×{} · {} · {:.1} Mbps", st.width, st.height, s.out_w, s.out_h, if s.hdr.is_empty() { "SDR" } else { &s.hdr }, s.bitrate / 1e6), p.text));
         lines.push((format!("Display {:.2} Hz · sync {}", app.display_fps, fg.map(|f| f.video_sync.as_str()).unwrap_or("audio")), p.text));
@@ -391,6 +400,7 @@ fn island(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette) {
                     app.run("cycle mute");
                 }
                 let mut vol = app.player.st.volume as f32;
+                ui.spacing_mut().slider_width = if narrow { 70.0 } else { 110.0 };
                 let vr = ui.add(egui::Slider::new(&mut vol, 0.0..=app.s.audio.max_volume as f32).show_value(false).trailing_fill(true)).on_hover_text(format!("Volume {:.0}%{}", vol, if vol > 100.0 { " · boost" } else { "" }));
                 if vr.changed() {
                     app.player.set_f64("volume", vol as f64);
@@ -410,7 +420,8 @@ fn island(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette) {
                     app.base.interface.show_remaining = !remaining;
                     app.s.interface.show_remaining = !remaining;
                 }
-                if app.s.interface.show_ends_at && st.duration > 0.0 && !narrow {
+                // Right-hand controls need about 520 px; drop the clock rather than overlap them.
+                if app.s.interface.show_ends_at && st.duration > 0.0 && ui.available_width() > 680.0 {
                     let left = (st.duration - st.time) / st.speed.max(0.1);
                     let end = chrono::Local::now() + chrono::Duration::seconds(left as i64);
                     ui.label(RichText::new(format!("· ends {}", end.format("%-I:%M %p"))).color(OVER_VIDEO_TEXT.gamma_multiply(0.8)));

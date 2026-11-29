@@ -90,7 +90,18 @@ impl App {
             ui.painter().line_segment([r.left_bottom() + vec2(2.0, -2.0), r.right_bottom() + vec2(-2.0, -2.0)], Stroke::new(2.0, p.people));
             let narrow = ui.available_width() < 760.0;
             if !narrow {
-                self.menus(ui);
+                ui.scope(|ui| {
+                    let w = &mut ui.visuals_mut().widgets;
+                    for s in [&mut w.inactive, &mut w.noninteractive] {
+                        s.bg_stroke = Stroke::NONE;
+                        s.weak_bg_fill = Color32::TRANSPARENT;
+                        s.bg_fill = Color32::TRANSPARENT;
+                    }
+                    w.hovered.bg_stroke = Stroke::NONE;
+                    w.open.bg_stroke = Stroke::NONE;
+                    ui.spacing_mut().button_padding = egui::vec2(10.0, 6.0);
+                    self.menus(ui);
+                });
             }
             let title = self
                 .current
