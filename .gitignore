@@ -21,3 +21,4 @@ design/**/.dent/
 /dist/
 /vendor-cache/
 .claude/settings.local.json
+design/.verify*/

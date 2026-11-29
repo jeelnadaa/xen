@@ -17,6 +17,6 @@ python -m http.server 8765
 Open http://localhost:8765. ES modules don't load from `file://`.
 
 ## Downloads
-`js/releases.js` reads the latest GitHub release and links each build by file-name suffix (`windows-x64-setup.exe`, `macos-arm64.dmg`, `linux-x86_64.AppImage`, ...). Keep those suffixes in sync with `.github/workflows/release.yml`.
+`js/site.js` reads the latest GitHub release and links each build by file-name suffix (`windows-x64-setup.exe`, `macos-arm64.dmg`, `linux-x86_64.AppImage`, ...). Keep those suffixes in sync with `.github/workflows/release.yml`.
 
-Cloudflare Pages limits each file to 25 MiB. Keep videos under that.
+Cloudflare Pages limits each file to 25 MiB.

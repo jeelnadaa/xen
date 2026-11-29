@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('xen-color-scheme') || 'dark';
+    } catch (e) {
+      document.querySelector('meta[name="color-scheme"]').content = 'dark';
+    }
+  </script>
+  <title>Xen — GPU-First Video Player &amp; P2P Watch Parties</title>
+  <meta name="description" content="A fast, mpv-class video player with series-aware playback, two-point subtitle sync, shader and RIFE frame generation, and encrypted peer-to-peer watch parties.">
+  <meta name="theme-color" content="#111619">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Xen — Every frame, in step.">
+  <meta property="og:description" content="GPU-first playback, two-point subtitle drift repair, real-time upscaling, and zero-server P2P watch parties.">
+  <link rel="canonical" href="https://xen.solarquack.in/">
+  <meta property="og:url" content="https://xen.solarquack.in/">
+  <meta property="og:image" content="https://xen.solarquack.in/assets/og-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon-180.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Datatype:wdth,wght@75..125,400..700&family=Mozilla+Headline:wdth,wght@75..125,400..700&family=Mozilla+Text:wght@400..700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body id="top">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-link">
+        <img src="assets/xen-mark.svg" alt="" width="30" height="30">
+        <span>XEN</span>
+        <span class="brand-tag">SPEC v1</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#workbench">Workbench</a>
+        <a href="#architecture">Modules</a>
+        <a href="#launch-cut">Launch Cut</a>
+        <a href="#download">Download</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="cmd-open-btn" data-cmd-open class="btn btn-ghost desktop-only-ctl" interestfor="tip-cmd" aria-label="Open command palette">
+          <span>Commands</span>
+          <kbd class="kbd">Ctrl+Shift+P</kbd>
+        </button>
+        <div id="tip-cmd" popover="hint" class="xen-tooltip">Fuzzy-search player &amp; page actions</div>
+
+        <button type="button" id="sound-toggle-btn" data-sound-toggle class="btn btn-ghost desktop-only-ctl" aria-pressed="false" aria-label="Enable UI sound palette" interestfor="tip-sound">
+          <span class="sound-lbl">UI Sound</span>
+        </button>
+        <div id="tip-sound" popover="hint" class="xen-tooltip">Opt-in synthesized Web Audio UI cues</div>
+
+        <button type="button" id="theme-toggle-btn" data-theme-toggle class="btn btn-ghost desktop-only-ctl" aria-pressed="false" aria-label="Switch to light theme" interestfor="tip-theme">
+          <span class="theme-lbl">Light</span>
+        </button>
+        <div id="tip-theme" popover="hint" class="xen-tooltip">Switch between Dark and Light modes</div>
+
+        <button type="button" id="contrast-toggle-btn" data-contrast-toggle class="btn-icon desktop-only-ctl" aria-pressed="false" aria-label="Toggle high contrast mode" interestfor="tip-hc">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>
+          </svg>
+        </button>
+        <div id="tip-hc" popover="hint" class="xen-tooltip">Toggle High Contrast</div>
+
+        <a href="#download" class="btn btn-primary magnetic-cta">Get Xen</a>
+
+        <button type="button" id="drawer-open" class="btn-icon mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="3" y1="7" x2="21" y2="7"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="17" x2="21" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <dialog class="Drawer" id="mobile-drawer" aria-label="Site navigation">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet" aria-label="Mobile menu">
+        <div class="drawer-head">
+          <span class="mono" style="font-weight:700;">XEN NAVIGATION</span>
+          <button type="button" id="drawer-close" class="btn-icon" aria-label="Close navigation menu" autofocus>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div class="drawer-links">
+          <a href="#pipeline">01 · Render Pipeline</a>
+          <a href="#workbench">02 · Interactive Workbench</a>
+          <a href="#architecture">03 · Modular Core</a>
+          <a href="#launch-cut">04 · Launch Cut</a>
+          <a href="#download">05 · Download</a>
+          <a href="#faq">06 · Technical FAQ</a>
+          <a href="#notify">07 · Follow Releases</a>
+        </div>
+        <div class="drawer-controls">
+          <button type="button" data-cmd-open class="btn btn-secondary">Command Palette</button>
+          <button type="button" data-theme-toggle class="btn btn-secondary" aria-pressed="false">
+            <span class="theme-lbl">Light</span>
+          </button>
+          <button type="button" data-contrast-toggle class="btn btn-secondary" aria-pressed="false">
+            High Contrast
+          </button>
+          <button type="button" data-sound-toggle class="btn btn-secondary" aria-pressed="false">
+            <span class="sound-lbl">UI Sound</span>
+          </button>
+          <div>
+            <label for="drawer-sound-vol" class="mono" style="font-size:0.75rem;">UI Sound Volume</label>
+            <input type="range" id="drawer-sound-vol" data-sound-volume class="xen-slider" min="5" max="100" value="35" aria-valuetext="35 percent UI sound volume">
+          </div>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
+  <main id="main-content">
+    <section class="hero" id="hero" tabindex="-1">
+      <div class="container hero-grid">
+        <div>
+          <div class="section-kicker">VULKAN GPU-NEXT · LIBASS · ZERO-SERVER P2P</div>
+          <div class="hero-wordmark-wrap">
+            <span class="hero-wordmark">XEN<em>//</em>01</span>
+          </div>
+          <h1 class="hero-headline" aria-label="Every frame, in step.">
+            <span class="line"><span>Every frame,</span></span>
+            <span class="line"><span>in step.</span></span>
+          </h1>
+          <p class="hero-sub">
+            An mpv-class video player with series-aware resume, two-point subtitle drift math, real-time shader upscaling, RIFE frame generation, and encrypted peer-to-peer watch parties.
+          </p>
+          <div class="hero-ctas">
+            <a href="#download" class="btn btn-primary magnetic-cta">Get Xen</a>
+            <a href="#workbench" class="btn btn-secondary">Try Sync Lab</a>
+          </div>
+          <div class="hero-reassurance">
+            <span>Native desktop targets</span>
+            <span>·</span>
+            <span>No account required</span>
+            <span>·</span>
+            <span>0% default telemetry</span>
+          </div>
+        </div>
+
+        <div class="stage-shell" aria-label="Interactive WebGL2 Optical Flow and Shader Stage">
+          <div class="stage-chrome">
+            <span>SIGNAL MATRIX STAGE · LIVE WEBGL2 SHADER</span>
+            <span class="tabular" id="stage-split-value">54%</span>
+          </div>
+          <div class="stage-viewport">
+            <img src="assets/afterlight.jpg" alt="High-contrast cinema frame for optical flow and shader comparison" width="836" height="470" fetchpriority="high" class="stage-lcp-img">
+            <canvas id="hero-webgl" aria-label="Interactive split comparison of 24 fps baseline versus RIFE T2 optical flow and FSRCNNX sharpening"></canvas>
+            <div class="stage-fps-hud" id="stage-fps-hud" aria-live="polite">
+              23.976 → <strong>144.00 fps</strong> · RIFE T2 · 1.8 ms (sim)
+            </div>
+          </div>
+          <div class="stage-controls">
+            <div class="stage-slider-row">
+              <label for="stage-split-slider">A/B Split</label>
+              <input type="range" id="stage-split-slider" class="xen-slider" min="5" max="95" value="54" aria-valuetext="54 percent comparison split">
+              <span>144 fps</span>
+            </div>
+            <div class="stage-btn-row">
+              <button type="button" class="stage-mini-btn" data-stage-mode="rife" aria-pressed="true">RIFE T2</button>
+              <button type="button" class="stage-mini-btn" data-stage-mode="upscale" aria-pressed="false">FSRCNNX</button>
+              <button type="button" class="stage-mini-btn" data-stage-mode="vectors" aria-pressed="false">Flow Vectors</button>
+              <button type="button" class="stage-mini-btn" id="stage-pause-btn" aria-pressed="false">Pause Motion</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker-band" id="ticker-band">
+      <button type="button" class="ticker-pause-btn" id="ticker-pause-btn" aria-label="Pause scrolling specification ticker">Pause</button>
+      <div class="ticker-viewport">
+        <div class="ticker-track" aria-hidden="true">
+          <span>HARDWARE DECODE: NVDEC / D3D11VA / VAAPI / VIDEOTOOLBOX</span>
+          <span>·</span>
+          <span>FRAME GEN: T0 BLEND · T1 SHADER FLOW · T2 RIFE · T3 CPU</span>
+          <span>·</span>
+          <span>TWO-POINT SYNC: NEW_TIME = A * OLD_TIME + B</span>
+          <span>·</span>
+          <span>XEN P2P: LAN · UPNP · STUN · TUNNEL · PEER RELAY</span>
+          <span>·</span>
+          <span>HARDWARE DECODE: NVDEC / D3D11VA / VAAPI / VIDEOTOOLBOX</span>
+          <span>·</span>
+          <span>FRAME GEN: T0 BLEND · T1 SHADER FLOW · T2 RIFE · T3 CPU</span>
+          <span>·</span>
+          <span>TWO-POINT SYNC: NEW_TIME = A * OLD_TIME + B</span>
+          <span>·</span>
+          <span>XEN P2P: LAN · UPNP · STUN · TUNNEL · PEER RELAY</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="telemetry-strip" aria-label="Specification Performance Targets">
+      <div class="container telemetry-grid">
+        <div class="telemetry-cell">
+          <span class="telemetry-num tabular">&lt;&nbsp;500<span>ms</span></span>
+          <span class="telemetry-label">Spec Target · Local First Frame (§14)</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-num tabular">&lt;&nbsp;150<span>MB</span></span>
+          <span class="telemetry-label">Spec Target · Idle Core RAM (§14)</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-num tabular">&lt;&nbsp;100<span>ms</span></span>
+          <span class="telemetry-label">Spec Target · Watch Party Sync (§22.4)</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-num tabular">0<span>%</span></span>
+          <span class="telemetry-label">Default Telemetry &amp; Cloud Accounts (§17)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="pipeline" tabindex="-1">
+      <div class="container">
+        <div class="reveal-wipe">
+          <span class="section-kicker">01 · Render Pipeline</span>
+          <h2 class="section-title">Four isolated stages before subtitles touch the glass.</h2>
+          <p class="section-lead">Upscaling and frame generation run strictly before subtitle rendering, and heavy AI modules run in isolated worker processes so a GPU reset never drops playback.</p>
+        </div>
+
+        <div class="pipeline-layout">
+          <div class="pipeline-sticky">
+            <div class="pipeline-monitor">
+              <div class="pipeline-monitor-head">
+                <span id="pipeline-stage-label">STAGE 01 · HARDWARE DECODE</span>
+                <span id="pipeline-stage-metric" class="tabular" style="color:var(--color-accent-text)">NVDEC / AUTO CPU FALLBACK</span>
+              </div>
+              <svg viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="Four-stage GPU render pipeline diagram" style="width:100%;height:auto;">
+                <rect x="4" y="4" width="472" height="262" rx="10" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1.5"/>
+                <path d="M56 135 L424 135" stroke="var(--color-border-strong)" stroke-width="2" stroke-dasharray="5 5"/>
+                <g data-pipe-node="0" data-active="true">
+                  <rect x="24" y="84" width="96" height="102" rx="8" fill="var(--color-surface)" stroke="var(--color-accent)" stroke-width="2"/>
+                  <text x="72" y="114" text-anchor="middle" fill="var(--color-accent-text)" font-size="11" font-family="monospace">01 DECODE</text>
+                  <text x="72" y="138" text-anchor="middle" fill="var(--color-text)" font-size="13" font-weight="700">libmpv</text>
+                  <text x="72" y="160" text-anchor="middle" fill="var(--color-muted)" font-size="10">HW → CPU</text>
+                </g>
+                <g data-pipe-node="1">
+                  <rect x="136" y="84" width="96" height="102" rx="8" fill="var(--color-surface)" stroke="var(--color-border-strong)" stroke-width="1.5"/>
+                  <text x="184" y="114" text-anchor="middle" fill="var(--color-second)" font-size="11" font-family="monospace">02 UPSCALE</text>
+                  <text x="184" y="138" text-anchor="middle" fill="var(--color-text)" font-size="13" font-weight="700">Shaders</text>
+                  <text x="184" y="160" text-anchor="middle" fill="var(--color-muted)" font-size="10">FSRCNNX / A4K</text>
+                </g>
+                <g data-pipe-node="2">
+                  <rect x="248" y="84" width="96" height="102" rx="8" fill="var(--color-surface)" stroke="var(--color-border-strong)" stroke-width="1.5"/>
+                  <text x="296" y="114" text-anchor="middle" fill="var(--color-accent-text)" font-size="11" font-family="monospace">03 FLOW</text>
+                  <text x="296" y="138" text-anchor="middle" fill="var(--color-text)" font-size="13" font-weight="700">RIFE T2</text>
+                  <text x="296" y="160" text-anchor="middle" fill="var(--color-muted)" font-size="10">Worker IPC</text>
+                </g>
+                <g data-pipe-node="3">
+                  <rect x="360" y="84" width="96" height="102" rx="8" fill="var(--color-surface)" stroke="var(--color-border-strong)" stroke-width="1.5"/>
+                  <text x="408" y="114" text-anchor="middle" fill="var(--color-second)" font-size="11" font-family="monospace">04 SUBS</text>
+                  <text x="408" y="138" text-anchor="middle" fill="var(--color-text)" font-size="13" font-weight="700">libass</text>
+                  <text x="408" y="160" text-anchor="middle" fill="var(--color-muted)" font-size="10">Sharp Text</text>
+                </g>
+                <text x="24" y="242" fill="var(--color-muted)" font-size="11" font-family="monospace">PTS SYNC · AUDIO LATENCY COMPENSATED · ZERO-COPY VRAM</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="pipeline-steps">
+            <article class="pipeline-step is-active" data-stage-name="STAGE 01 · HARDWARE DECODE" data-stage-metric="NVDEC / AUTO CPU FALLBACK">
+              <span class="step-num">STEP 01</span>
+              <h3>GPU decode with silent CPU recovery</h3>
+              <p>Selects D3D11VA, NVDEC, VAAPI, or VideoToolbox automatically. Unsupported 10-bit profiles fall back to multi-threaded FFmpeg software decoding with a non-blocking notice.</p>
+            </article>
+            <article class="pipeline-step" data-stage-name="STAGE 02 · SHADER UPSCALING" data-stage-metric="FSRCNNX · ANIME4K · RAVU">
+              <span class="step-num">STEP 02</span>
+              <h3>Real-time shaders &amp; smart content presets</h3>
+              <p>Benchmark-guided presets auto-switch for anime vs live action, step down automatically if frames drop, and support custom draggable GLSL hook chains.</p>
+            </article>
+            <article class="pipeline-step" data-stage-name="STAGE 03 · FRAME GENERATION" data-stage-metric="T0 BLEND → T2 RIFE AI">
+              <span class="step-num">STEP 03</span>
+              <h3>Isolated worker frame generation</h3>
+              <p>Runs T0 blend, T1 optical flow shaders, or T2 RIFE models in a heartbeat-monitored worker process. Respects on-twos animation timing, scene cuts, and battery limits.</p>
+            </article>
+            <article class="pipeline-step" data-stage-name="STAGE 04 · SUBTITLES &amp; DISPLAY" data-stage-metric="DUAL TRACKS · REFRESH MATCH">
+              <span class="step-num">STEP 04</span>
+              <h3>Native-resolution subtitles after scaling</h3>
+              <p>Full ASS/SSA animations via libass plus dual simultaneous tracks render last at native display sharpness while auto-matching 23.976–144 Hz refresh rates.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band workbench-band" id="workbench" tabindex="-1">
+      <div class="container">
+        <div class="reveal-wipe">
+          <span class="section-kicker">02 · Interactive Workbench</span>
+          <h2 class="section-title">Inspect the math, shaders, and party sync live.</h2>
+          <p class="section-lead">Interactive browser simulations built directly from Xen's engineering specification — adjust optical flow scale, solve subtitle drift, or test NAT fallbacks.</p>
+        </div>
+
+        <div class="workbench-shell">
+          <div class="tablist-scroller" focusgroup="tablist nomemory" role="tablist" aria-label="Xen Interactive Labs">
+            <button type="button" role="tab" id="tab-scope" class="tab-btn" aria-selected="true" aria-controls="panel-scope" tabindex="0" focusgroupstart data-tab-target="panel-scope">
+              01 · Frame-Gen &amp; Upscaler Scope
+            </button>
+            <button type="button" role="tab" id="tab-sync" class="tab-btn" aria-selected="false" aria-controls="panel-sync" tabindex="-1" data-tab-target="panel-sync">
+              02 · Two-Point Subtitle Sync Lab
+            </button>
+            <button type="button" role="tab" id="tab-party" class="tab-btn" aria-selected="false" aria-controls="panel-party" tabindex="-1" data-tab-target="panel-party">
+              03 · Xen Watch Party Simulator
+            </button>
+          </div>
+
+          <div role="tabpanel" id="panel-scope" aria-labelledby="tab-scope" tabindex="0" class="tabpanel-inner">
+            <div class="lab-grid">
+              <div class="lab-card">
+                <h3 style="margin-block-end:0.75rem;">Pipeline Controls</h3>
+                <div class="stage-btn-row" style="margin-block-end:1rem;">
+                  <button type="button" class="stage-mini-btn" data-fg-tier="t0" aria-pressed="false">T0 Blend</button>
+                  <button type="button" class="stage-mini-btn" data-fg-tier="t1" aria-pressed="false">T1 Flow Shader</button>
+                  <button type="button" class="stage-mini-btn" data-fg-tier="t2" aria-pressed="true">T2 RIFE AI</button>
+                  <button type="button" class="stage-mini-btn" data-fg-tier="t3" aria-pressed="false">T3 CPU</button>
+                </div>
+
+                <div style="margin-block-end:1rem;">
+                  <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+                    <label for="fg-flow-scale" class="mono">Optical Flow Scale</label>
+                    <output id="fg-flow-output" class="mono tabular">75%</output>
+                  </div>
+                  <input type="range" id="fg-flow-scale" class="xen-slider" min="30" max="100" value="75" aria-valuetext="75 percent optical flow scale">
+                </div>
+
+                <div class="field-group">
+                  <label for="fg-upscaler-select">GPU Upscaling Preset</label>
+                  <select id="fg-upscaler-select" class="xen-select">
+                    <option value="FSRCNNX" selected>Balanced (FSRCNNX)</option>
+                    <option value="Light FSR">Light (FSR 1.0 EASU)</option>
+                    <option value="Anime4K HQ">Anime (Anime4K Mode A+B)</option>
+                    <option value="RAVU / NNEDI3">High Quality (RAVU / NNEDI3)</option>
+                    <option value="Off (Lanczos)">Off (CPU Lanczos)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="lab-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-block-end:0.75rem;">
+                  <span class="mono" style="font-size:0.78rem;color:var(--color-muted);">FRAME-PACING OSCILLOGRAPH (SIMULATED MS)</span>
+                </div>
+                <svg id="fg-scope-bars" viewBox="0 0 312 100" width="312" height="100" role="img" aria-label="Live simulated frame generation latency bar graph" style="width:100%;height:auto;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:4px;"></svg>
+                <p id="fg-scope-readout" class="mono tabular" aria-live="polite" style="margin-block-start:0.85rem;font-size:0.8rem;color:var(--color-accent-text);"></p>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-sync" aria-labelledby="tab-sync" hidden="until-found" class="tabpanel-inner">
+            <div class="lab-grid">
+              <div>
+                <h3 style="margin-block-end:0.35rem;">Subtitle Track (25 → 23.976 fps drift)</h3>
+                <p style="font-size:0.875rem;color:var(--color-muted);">Select Cue 01 to mark Pair A, select a later cue to mark Pair B, and solve the linear transform.</p>
+                <div class="sub-list">
+                  <button type="button" class="sub-row" data-sub-cue="0" aria-pressed="true">
+                    <span class="sub-time tabular">Sub 01:12.40 · Audio 01:15.00</span>
+                    <span>01 · "We locked the projection reel at 23.976."</span>
+                  </button>
+                  <button type="button" class="sub-row" data-sub-cue="1" aria-pressed="false">
+                    <span class="sub-time tabular">Sub 23:40.00 · Audio 24:40.80</span>
+                    <span>02 · "Notice how the 25fps cut drifts forward."</span>
+                  </button>
+                  <button type="button" class="sub-row" data-sub-cue="2" aria-pressed="false">
+                    <span class="sub-time tabular">Sub 42:18.90 · Audio 44:07.10</span>
+                    <span>03 · "Two anchor pairs fix both offset and drift."</span>
+                  </button>
+                </div>
+                <label class="xen-switch-label">
+                  <input type="checkbox" switch class="xen-switch" id="sync-preview-switch">
+                  <span>Live preview synced timestamps</span>
+                </label>
+              </div>
+
+              <div class="lab-card">
+                <h3 style="margin-block-end:0.75rem;">Two-Point Linear Solver</h3>
+                <div class="stage-btn-row" style="margin-block-end:1rem;">
+                  <button type="button" id="sync-mark-a" class="btn btn-secondary">Mark Pair A</button>
+                  <button type="button" id="sync-mark-b" class="btn btn-secondary">Mark Pair B</button>
+                  <button type="button" id="sync-apply-btn" class="btn btn-primary">Solve &amp; Sync</button>
+                  <button type="button" id="sync-reset-btn" class="btn btn-ghost">Reset</button>
+                </div>
+                <p id="sync-error-out" class="field-error" role="alert" aria-live="assertive" style="margin-block-end:0.5rem;"></p>
+                <p id="sync-math-out" class="mono tabular" aria-live="polite" style="font-size:0.82rem;color:var(--color-accent-text);padding:0.75rem;border-radius:var(--radius-sm);background:var(--color-bg);border:1px solid var(--color-border);"></p>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-party" aria-labelledby="tab-party" hidden="until-found" class="tabpanel-inner">
+            <div class="lab-grid">
+              <div>
+                <div class="party-video-box">
+                  <img src="assets/dolomites.jpg" alt="Watch party synchronized frame preview" width="836" height="470" loading="lazy">
+                  <div class="party-timecode-badge tabular" id="party-timecode-badge" aria-live="polite">SYNCED · 04:12</div>
+                  <div class="reaction-layer" id="party-reaction-layer" aria-hidden="true"></div>
+                </div>
+                <div class="stage-btn-row" style="margin-block-start:0.75rem;">
+                  <button type="button" class="btn btn-secondary" data-reaction="🎬">React 🎬</button>
+                  <button type="button" class="btn btn-secondary" data-reaction="⚡">React ⚡</button>
+                  <button type="button" class="btn btn-secondary" data-reaction="🔥">React 🔥</button>
+                </div>
+                <div id="party-reaction-status" class="mono" aria-live="polite" style="font-size:0.75rem;color:var(--color-muted);margin-block-start:0.4rem;"></div>
+              </div>
+
+              <div class="lab-card">
+                <div class="field-group" style="margin-block-end:0.75rem;">
+                  <label for="party-nat-mode">Host-Direct Networking Cascade (Interactive Sim)</label>
+                  <select id="party-nat-mode" class="xen-select">
+                    <option value="lan" selected>1. Same Network (LAN mDNS)</option>
+                    <option value="upnp">2. Automatic UPnP / IPv6</option>
+                    <option value="stun">3. NAT Hole Punch (STUN)</option>
+                    <option value="tunnel">4. Tailscale / Cloudflare Tunnel</option>
+                    <option value="relay">5. Participant Peer Relay (CGNAT)</option>
+                  </select>
+                </div>
+                <p id="party-nat-status" class="mono" aria-live="polite" style="font-size:0.78rem;color:var(--color-accent-text);">
+                  1. LAN mDNS Discovery · Direct socket (4 ms RTT) — zero setup.
+                </p>
+                <div class="party-chat-log" id="party-chat-log" aria-label="Simulated party chat">
+                  <div><strong>Host:</strong> Same MKV verified by partial hash.</div>
+                  <div><strong>Guest 1:</strong> Jump to the color test at <button type="button" class="ts-link" data-jump-ts="12:40">12:40</button></div>
+                  <div><strong>Guest 2:</strong> Also check the subtitle drift at <button type="button" class="ts-link" data-jump-ts="42:18">42:18</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="architecture" tabindex="-1">
+      <div class="container">
+        <div class="reveal-wipe">
+          <span class="section-kicker">03 · Small Core, Modular Depth</span>
+          <h2 class="section-title">Everything stays out of RAM until you call it.</h2>
+          <p class="section-lead">No Electron runtime, no forced media library, and no background cloud daemon. Enable only the modules your rig needs.</p>
+        </div>
+
+        <div class="asymmetric-grid">
+          <article class="feature-hero-card spotlight-card reveal-scale">
+            <div>
+              <span class="mono" style="font-size:0.75rem;color:var(--color-second);">COMMAND PALETTE &amp; IPC</span>
+              <h3 style="font-size:var(--text-2xl);margin-block:0.5rem 0.75rem;">Every action is a rebindable command.</h3>
+              <p style="color:var(--color-muted);max-inline-size:48ch;">
+                Bind multi-key chords, gamepads, or mouse wheel modifiers. Drive Xen over a local JSON IPC socket, Lua/JavaScript plugins, or launch straight into a watch party from the CLI.
+              </p>
+            </div>
+            <div style="padding:1rem;border-radius:var(--radius-md);background:var(--color-bg);border:1px solid var(--color-border);font-family:var(--font-mono);font-size:0.8rem;">
+              <div style="color:var(--color-muted);margin-block-end:0.4rem;">$ xen --profile=anime --xen-host S01E07.mkv</div>
+              <div style="color:var(--color-accent-text);">→ Command Palette ready · Press Ctrl+Shift+P to test on this page</div>
+            </div>
+          </article>
+
+          <div class="feature-stack">
+            <article class="feature-mini spotlight-card reveal-scale">
+              <h3 style="font-size:1.1rem;margin-block-end:0.4rem;">Series Auto-Detection</h3>
+              <p style="font-size:0.875rem;color:var(--color-muted);">Natural-sorts episodes, handles OVAs and sibling season folders, and remembers audio/sub preferences per series.</p>
+            </article>
+            <article class="feature-mini spotlight-card reveal-scale">
+              <h3 style="font-size:1.1rem;margin-block-end:0.4rem;">Partial-Hash Resume</h3>
+              <p style="font-size:0.875rem;color:var(--color-muted);">Identifies files by size plus sampled chunk hashes in SQLite WAL so resume survives renames and moved drives.</p>
+            </article>
+            <article class="feature-mini spotlight-card reveal-scale">
+              <h3 style="font-size:1.1rem;margin-block-end:0.4rem;">yt-dlp &amp; Network Shares</h3>
+              <p style="font-size:0.875rem;color:var(--color-muted);">Plays HLS/DASH, SMB, WebDAV, and page URLs with OS-keychain cookies and human-readable extractor diagnostics.</p>
+            </article>
+            <article class="feature-mini spotlight-card reveal-scale">
+              <h3 style="font-size:1.1rem;margin-block-end:0.4rem;">Offline Whisper STT</h3>
+              <p style="font-size:0.875rem;color:var(--color-muted);">Optional whisper.cpp / faster-whisper module generates local SRT captions on GPU or CPU, clearly labeled.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="launch-cut" tabindex="-1">
+      <div class="container">
+        <div class="reveal-wipe">
+          <span class="section-kicker">04 · Launch Cut</span>
+          <h2 class="section-title">Twenty-six seconds of real interface motion.</h2>
+          <p class="section-lead">Recorded from Xen's product prototype with closed captions included below.</p>
+        </div>
+
+        <div class="cinema-frame reveal-scale">
+          <video
+            controls
+            loading="lazy"
+            preload="metadata"
+            width="1920"
+            height="1080"
+            poster="assets/xen-launch-thumbnail.jpg"
+          >
+            <source src="assets/xen-launch-16x9.mp4" type="video/mp4">
+            <track src="assets/xen-launch.vtt" kind="captions" srclang="en" label="English" default>
+          </video>
+        </div>
+
+        <details class="xen-faq-item" style="margin-block-start:1rem;max-inline-size:48rem;">
+          <summary>Read Launch Cut Captions Transcript</summary>
+          <div class="xen-faq-body mono" style="font-size:0.8rem;">
+            00:01 Xen. In step. · 00:04 Picks up where you left off. · 00:08 24 → 60 fps. Smoother. · 00:09 Sharper. On your own GPU. · 00:11 Subtitles that fit. · 00:14 Watch together. From your own computer. · 00:19 Every key. Every theme. Every screen. · 00:23 Xen. Every frame, in step.
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="band" id="download" tabindex="-1">
+      <div class="container">
+        <div class="reveal-wipe">
+          <span class="section-kicker">05 · Download</span>
+          <h2 class="section-title">Get Xen for Windows, macOS and Linux.</h2>
+          <p class="section-lead">Every build comes straight from <a href="https://github.com/jeelnadaa/xen/releases" rel="noopener">GitHub Releases</a> with a <code>SHA256SUMS.txt</code> file. Once installed, Xen checks the same releases (at most once a day, and you can turn it off) and updates itself.</p>
+        </div>
+
+        <div class="release-card" id="release-card" data-repo="jeelnadaa/xen" aria-busy="true">
+          <div class="release-head">
+            <div>
+              <p class="mono release-meta" id="release-meta" aria-live="polite">Checking the latest release…</p>
+              <h3 class="release-title" id="release-title">Latest release</h3>
+            </div>
+            <a class="btn btn-primary magnetic-cta" id="release-primary" href="https://github.com/jeelnadaa/xen/releases/latest" rel="noopener">Open GitHub Releases</a>
+          </div>
+          <p class="release-note" id="release-note">Your platform is picked automatically. Choose another build below if you need one.</p>
+          <div class="release-groups" id="release-groups">
+            <section class="release-group" data-os="windows" aria-labelledby="rg-win">
+              <h4 id="rg-win">Windows 10/11 · x64</h4>
+              <ul class="release-assets">
+                <li><a data-asset="windows-x64-setup.exe" href="https://github.com/jeelnadaa/xen/releases/latest">Installer <code>.exe</code></a><span class="asset-hint">file associations, Start menu, self-updates</span></li>
+                <li><a data-asset="windows-x64-portable.zip" href="https://github.com/jeelnadaa/xen/releases/latest">Portable <code>.zip</code></a><span class="asset-hint">settings stay next to <code>xen.exe</code></span></li>
+              </ul>
+            </section>
+            <section class="release-group" data-os="macos" aria-labelledby="rg-mac">
+              <h4 id="rg-mac">macOS 12+</h4>
+              <ul class="release-assets">
+                <li><a data-asset="macos-arm64.dmg" href="https://github.com/jeelnadaa/xen/releases/latest">Apple Silicon <code>.dmg</code></a><span class="asset-hint">M1 and later</span></li>
+                <li><a data-asset="macos-x64.dmg" href="https://github.com/jeelnadaa/xen/releases/latest">Intel <code>.dmg</code></a><span class="asset-hint">x86_64 Macs</span></li>
+                <li><a data-asset="macos-arm64.app.zip" href="https://github.com/jeelnadaa/xen/releases/latest">Portable <code>.app.zip</code></a><span class="asset-hint">Apple Silicon, run from anywhere</span></li>
+              </ul>
+            </section>
+            <section class="release-group" data-os="linux" aria-labelledby="rg-linux">
+              <h4 id="rg-linux">Linux · x86_64</h4>
+              <ul class="release-assets">
+                <li><a data-asset="linux-x86_64.AppImage" href="https://github.com/jeelnadaa/xen/releases/latest"><code>AppImage</code></a><span class="asset-hint">no install, self-updates</span></li>
+                <li><a data-asset="linux-x86_64.tar.gz" href="https://github.com/jeelnadaa/xen/releases/latest"><code>.tar.gz</code></a><span class="asset-hint">portable, self-updates</span></li>
+                <li><a data-asset="amd64.deb" href="https://github.com/jeelnadaa/xen/releases/latest"><code>.deb</code></a><span class="asset-hint">Debian, Ubuntu · updates via apt</span></li>
+                <li><a data-asset="x86_64.rpm" href="https://github.com/jeelnadaa/xen/releases/latest"><code>.rpm</code></a><span class="asset-hint">Fedora, openSUSE · updates via dnf</span></li>
+              </ul>
+            </section>
+          </div>
+          <p class="release-foot mono">
+            <a id="release-sums" href="https://github.com/jeelnadaa/xen/releases/latest">SHA256SUMS.txt</a> ·
+            <a href="https://github.com/jeelnadaa/xen/releases" rel="noopener">All releases &amp; notes</a> ·
+            <a href="https://github.com/jeelnadaa/xen/blob/main/BUILD.md" rel="noopener">Build from source</a>
+          </p>
+        </div>
+
+        <div class="matrix-table-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th scope="col">Build</th>
+                <th scope="col">How it updates</th>
+                <th scope="col">Rollback</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Build"><strong>Windows installer</strong></td>
+                <td data-label="Updates">Downloads the new setup in the background, checks its SHA-256, runs it silently after you quit</td>
+                <td data-label="Rollback">Install the previous release from GitHub</td>
+              </tr>
+              <tr>
+                <td data-label="Build"><strong>Windows portable, macOS, AppImage, tar.gz</strong></td>
+                <td data-label="Updates">Checked download, then a helper swaps the files after Xen exits. Settings are kept</td>
+                <td data-label="Rollback">One click: the previous version is kept beside the new one</td>
+              </tr>
+              <tr>
+                <td data-label="Build"><strong>.deb / .rpm</strong></td>
+                <td data-label="Updates">Shows "update available" with a link. Your package manager installs it</td>
+                <td data-label="Rollback">Through the package manager</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cli-bar">
+          <code id="cli-snippet">xen --profile=anime --fg=blend --upscale=fsr --sub-delay=-120 S01E01.mkv</code>
+          <button type="button" id="cli-copy-btn" class="btn btn-secondary">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="faq" tabindex="-1">
+      <div class="container">
+        <div class="reveal-wipe">
+          <span class="section-kicker">06 · Honest Answers</span>
+          <h2 class="section-title">What works locally, and what has real-world limits.</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="xen-faq-item">
+            <summary>How do Xen watch parties work with no central server?</summary>
+            <div class="xen-faq-body">
+              The host's machine acts as authority and serves encrypted playback events (or direct/transcoded streams) over LAN, UPnP, STUN hole punching, Tailscale/Cloudflare tunnels, or a reachable participant relay. Behind strict CGNAT without a tunnel or relay, direct inbound connections cannot be guaranteed — Xen surfaces your exact reachability status before starting.
+            </div>
+          </details>
+          <details class="xen-faq-item">
+            <summary>Does frame generation warp ASS subtitles or break A/V sync?</summary>
+            <div class="xen-faq-body">
+              No. Both upscaling and frame generation run before subtitle compositing, so ASS vector text stays crisp at display resolution. The pipeline reports its look-ahead latency so audio stays locked to real presentation timestamps.
+            </div>
+          </details>
+          <details class="xen-faq-item">
+            <summary>What happens if my laptop has no dedicated GPU or loses a driver?</summary>
+            <div class="xen-faq-body">
+              Every GPU capability has a defined CPU fallback (multi-threaded FFmpeg decode, Lanczos scaling, T0 blend or low-res T3 flow). If a heavy shader or worker process crashes, playback automatically steps down and continues without closing your video.
+            </div>
+          </details>
+          <details class="xen-faq-item">
+            <summary>Does Xen collect telemetry, crash logs, or require an account?</summary>
+            <div class="xen-faq-body">
+              Never by default. Watch parties, subtitle tools, and local AI models work offline with zero accounts. Crash reports are opt-in. The daily update check asks GitHub for the latest release and sends nothing about you; turn it off in Settings › General.
+            </div>
+          </details>
+          <details class="xen-faq-item">
+            <summary>How does portable mode keep my system clean?</summary>
+            <div class="xen-faq-body">
+              Placing a <code>portable</code> marker file or folder beside the executable keeps SQLite history, config, shader presets, and downloaded modules inside that folder with zero registry or OS profile writes.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="notify" tabindex="-1">
+      <div class="container closing-grid">
+        <div class="reveal-wipe">
+          <span class="section-kicker">07 · Stay In Step</span>
+          <h2 class="section-title">New releases find you.</h2>
+          <p class="section-lead" style="margin-block-end:1.5rem;">
+            Xen's updater reads the public GitHub Releases feed. No account, no email list, no identifying data sent.
+          </p>
+          <div class="hero-ctas">
+            <a href="#download" class="btn btn-primary magnetic-cta">Download Xen</a>
+            <a href="#workbench" class="btn btn-ghost">Open Interactive Workbench</a>
+          </div>
+        </div>
+
+        <div class="alert-form reveal-scale">
+          <h3 style="font-size:var(--text-xl);">Follow releases without the app</h3>
+          <ul class="follow-list">
+            <li><a href="https://github.com/jeelnadaa/xen/releases.atom" rel="noopener">Releases Atom feed</a><span class="asset-hint">for any feed reader</span></li>
+            <li><a href="https://github.com/jeelnadaa/xen" rel="noopener">Watch on GitHub</a><span class="asset-hint">Watch, then Custom, then Releases</span></li>
+            <li><a href="https://github.com/jeelnadaa/xen/blob/main/CHANGELOG.md" rel="noopener">Changelog</a><span class="asset-hint">every release, in plain words</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand-link" style="margin-block-end:0.5rem;">
+          <img src="assets/xen-mark.svg" alt="" width="24" height="24">
+          <span>XEN</span>
+        </div>
+        <p style="margin-block-end:0.75rem;">Built from SPEC.md · Signal Matrix design direction · Zero invented metrics, zero default telemetry.</p>
+        <div style="max-inline-size:16rem;">
+          <label for="footer-sound-vol" class="mono" style="font-size:0.75rem;display:block;margin-block-end:0.2rem;">UI Sound Volume</label>
+          <input type="range" id="footer-sound-vol" data-sound-volume class="xen-slider" min="5" max="100" value="35" aria-valuetext="35 percent UI sound volume">
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:0.9rem;color:var(--color-text);margin-block-end:0.5rem;">Sections</h3>
+        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:0.35rem;">
+          <li><a href="#pipeline">Render Pipeline</a></li>
+          <li><a href="#workbench">Interactive Workbench</a></li>
+          <li><a href="#launch-cut">Launch Cut</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="#notify">Follow Releases</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="font-size:0.9rem;color:var(--color-text);margin-block-end:0.5rem;">Licensing &amp; Accessibility</h3>
+        <p>Typography: Mozilla Headline, Mozilla Text, and Datatype (SIL OFL 1.1). Respects OS reduced-motion and high-contrast preferences.</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="cmd-dialog" class="cmd-dialog" aria-labelledby="cmd-title" closedby="any">
+    <div class="cmd-head">
+      <h2 id="cmd-title" style="font-size:0.85rem;font-family:var(--font-mono);margin:0;">XEN COMMANDS</h2>
+      <input type="search" id="cmd-search" class="cmd-search" aria-label="Search Xen commands" placeholder="Type a command (e.g. RIFE, Sync, Theme)…" autofocus>
+    </div>
+    <div id="cmd-list" class="cmd-list" aria-live="polite"></div>
+    <div class="cmd-foot">
+      <span>Use ↑ ↓ Enter to run · Esc to close</span>
+      <button type="button" id="cmd-close-btn" class="btn btn-ghost">Close</button>
+    </div>
+  </dialog>
+
+  <div id="xen-toast" popover="manual" class="xen-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module">
+    import { initMotionAndSurfaces } from './js/motion-and-surfaces.js';
+    import { initWebGLStage } from './js/webgl-stage.js';
+    import { initInteractiveDemos } from './js/demos.js';
+    import { initReleases } from './js/releases.js';
+
+    const showToast = initMotionAndSurfaces();
+    initWebGLStage();
+    initInteractiveDemos(showToast);
+    initReleases();
+
+    const tickerBtn = document.getElementById('ticker-pause-btn');
+    const tickerBand = document.getElementById('ticker-band');
+    if (tickerBtn && tickerBand) {
+      tickerBtn.addEventListener('click', () => {
+        const paused = tickerBand.classList.toggle('is-paused');
+        tickerBtn.textContent = paused ? 'Play' : 'Pause';
+        tickerBtn.setAttribute('aria-label', paused ? 'Play scrolling specification ticker' : 'Pause scrolling specification ticker');
+      });
+    }
+  </script>
+</body>
+</html>
