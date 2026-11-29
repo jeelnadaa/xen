@@ -17,8 +17,26 @@ Tracks the app against `SPEC.md`. Status: ✅ done · 🟡 partial · ⬜ not st
 | Module manager (shaders, FFmpeg, yt-dlp, RIFE, Real-ESRGAN, Whisper) | §3 | ✅ | `modules.rs`, `net.rs` |
 | Auto-updater (GitHub Releases, SHA-256, install-after-exit, rollback) | §21 | ✅ | `updater.rs`, tested |
 | Xen parties (Noise-encrypted, clock sync, drift, chat, UPnP) | §22 | ✅ | `xen.rs`, loopback test; streaming mode not done |
-| Commands + keymap, IPC/single instance, offline tools | §11, §12 | 🟡 | written (`commands.rs`, `ipc.rs`, `tools.rs`), not compiled yet |
-| Player core + UI (app.rs, ui/*) | §4, design | 🟡 | `player.rs`, `app.rs`, `ui/{mod,stage,theme,icons,widgets}.rs` written; **missing `ui/dock.rs`, `ui/settings.rs`, `ui/dialogs.rs`, real `main.rs` (CLI + `--apply-update`), then first compile** |
-| CI: cached build workflow, packaging (Inno Setup, dmg, AppImage, deb/rpm), release-on-meaningful-push | §21 | ⬜ | next |
-| BUILD.md, README, CHANGELOG | §21 | ⬜ | next |
-| Push to github.com/jeelnadaa/xen | — | ⬜ | after CI exists |
+| Commands + keymap (rebindable, conflicts, capture), command palette | §11 | ✅ | `commands.rs`, `ui/dialogs.rs` |
+| JSON IPC + single instance | §12 | ✅ | `ipc.rs`, `docs/IPC.md` |
+| Offline tools: soft embed, burn-in, FFmpeg/RIFE interpolation, Real-ESRGAN, Whisper | §7, §8, §9 | ✅ | `tools.rs` (needs the modules installed) |
+| Player core: libmpv render to texture, hwdec fallback notice, stats, A-B loop, chapters, screenshots, PiP, always-on-top | §4 | ✅ | `player.rs`, `ui/stage.rs` |
+| UI: home, floating island, seek bar (chapters, A-B, party faces), dock, 14-group settings, dialogs, FPS overlay levels with pacing graph | design, §9.4, §15 | ✅ | compiles; launch tested; **not yet tested with real video locally** (no libmpv on the dev machine) |
+| CLI flags, exit codes, portable mode, safe mode | §12 | ✅ | `main.rs` |
+| CI with Rust/tool caching; release on meaningful push; packages for Windows (Inno Setup + zip), macOS (dmg + app.zip, arm64 + x64), Linux (AppImage, tar.gz, deb, rpm) | §21 | ✅ | `.github/workflows/`, `packaging/`; first run happens on push |
+| BUILD.md, README, CHANGELOG, CONFIG, IPC docs | §21 | ✅ | |
+
+## Not done yet (honest list)
+
+| Item | Spec | Why / next step |
+|---|---|---|
+| Seek-bar thumbnails | §4 | Needs a second background mpv instance; planned |
+| Online subtitle search inside the app | §7 | Opens OpenSubtitles in the browser for now (hash included); API client planned |
+| Party streaming mode (host serves video) and web guest | §22.3 | Sync-only mode is done; streaming needs an HTTP range server + transcoding |
+| STUN hole punching and participant relay | §22.6 | LAN + UPnP + tunnels work; hole punching planned |
+| Audio-fingerprint intro detection, VAD auto-sync | §4, §7 | Chapter-based skip works; fingerprinting planned |
+| SMTC / MPRIS / Now Playing, gamepad input | §12, §11 | Planned |
+| Lua/JS scripting | §12 | IPC covers automation for now |
+| Code signing / notarization | §21 | Needs paid certificates (owner action) |
+| Windows exe icon resource | — | Window and installer have the icon; exe resource planned |
+| Localization | §11 | English only |
