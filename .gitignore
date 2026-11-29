@@ -1,5 +1,5 @@
 # Rust
-/target/
+**/target/
 **/*.rs.bk
 
 # Large rendered media (sources and scripts stay tracked)
