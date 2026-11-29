@@ -154,7 +154,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, frame: &mut eframe::Frame, p: &Pal
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
     if resp.hovered() {
-        let scroll = ui.input(|i| i.raw_scroll_delta.y);
+        let scroll = ui.input(|i| i.smooth_scroll_delta.y);
         if scroll.abs() > 0.5 {
             let fine = ui.input(|i| i.modifiers.shift);
             if app.base.playback.wheel == "seek" {
@@ -238,7 +238,7 @@ fn overlays(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette, quiet: bo
         if label == "auto" {
             app.run(&format!("seek-absolute {end}"));
         } else {
-            egui::Area::new("skip".into()).fixed_pos(rect.right_bottom() - vec2(200.0, 150.0)).show(ui.ctx(), |ui| {
+            egui::Area::new(egui::Id::new("skip")).fixed_pos(rect.right_bottom() - vec2(200.0, 150.0)).show(ui.ctx(), |ui| {
                 if ui.add(egui::Button::new(RichText::new(format!("  {label}  ")).color(p.on_accent).family(theme::bold())).fill(p.accent).corner_radius(10).min_size(vec2(170.0, 40.0))).clicked() {
                     app.run("skip-intro");
                 }
@@ -248,7 +248,7 @@ fn overlays(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette, quiet: bo
     if let Some(until) = app.up_next {
         let left = (until - app.time).max(0.0);
         let next = app.current.and_then(|c| app.playlist.iter().skip(c + 1).find(|i| i.gap.is_none())).map(|i| i.title.clone()).unwrap_or_default();
-        egui::Area::new("upnext".into()).fixed_pos(rect.right_bottom() - vec2(360.0, 210.0)).show(ui.ctx(), |ui| {
+        egui::Area::new(egui::Id::new("upnext")).fixed_pos(rect.right_bottom() - vec2(360.0, 210.0)).show(ui.ctx(), |ui| {
             egui::Frame::new().fill(OVER_VIDEO).corner_radius(16).inner_margin(16).stroke(Stroke::new(1.0, p.border_strong)).show(ui, |ui| {
                 ui.set_width(310.0);
                 ui.label(RichText::new(format!("Up next in {}", left.ceil())).color(p.accent).monospace());
@@ -362,7 +362,7 @@ fn island(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette) {
     let width = (rect.width() - 28.0).min(1240.0);
     let pos = pos2(rect.center().x - width / 2.0, rect.bottom() - 104.0);
     let narrow = width < 720.0;
-    egui::Area::new("island".into()).fixed_pos(pos).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
+    egui::Area::new(egui::Id::new("island")).fixed_pos(pos).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
         let fill = if app.s.interface.reduce_transparency { Color32::from_rgb(9, 21, 24) } else { OVER_VIDEO };
         egui::Frame::new().fill(fill).corner_radius(20).inner_margin(egui::Margin::symmetric(14, 10)).stroke(Stroke::new(1.0, Color32::from_white_alpha(18))).show(ui, |ui| {
             ui.set_width(width - 28.0);
@@ -397,7 +397,7 @@ fn island(app: &mut App, ui: &mut egui::Ui, rect: Rect, p: &Palette) {
                     app.base.audio.volume = vol as f64;
                 }
                 if vr.hovered() {
-                    let sc = ui.input(|i| i.raw_scroll_delta.y);
+                    let sc = ui.input(|i| i.smooth_scroll_delta.y);
                     if sc.abs() > 0.5 {
                         let step = if ui.input(|i| i.modifiers.shift) { 1.0 } else { 5.0 };
                         app.player.set_f64("volume", (vol as f64 + step * sc.signum() as f64).clamp(0.0, app.s.audio.max_volume));
@@ -632,7 +632,7 @@ fn seek_bar(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         if resp.clicked() || resp.dragged() {
             target = Some(t);
         }
-        let sc = ui.input(|i| i.raw_scroll_delta.y);
+        let sc = ui.input(|i| i.smooth_scroll_delta.y);
         if sc.abs() > 0.5 {
             let step = if ui.input(|i| i.modifiers.shift) { 1 } else { 5 };
             app.run(&format!("seek {}", if sc > 0.0 { step } else { -step }));
@@ -654,7 +654,7 @@ pub fn toasts(app: &mut App, ctx: &egui::Context, p: &Palette) {
     }
     let mut run: Option<String> = None;
     let mut close: Option<String> = None;
-    egui::Area::new("toasts".into()).anchor(Align2::RIGHT_TOP, vec2(-16.0, 56.0)).order(egui::Order::Tooltip).interactable(true).show(ctx, |ui| {
+    egui::Area::new(egui::Id::new("toasts")).anchor(Align2::RIGHT_TOP, vec2(-16.0, 56.0)).order(egui::Order::Tooltip).interactable(true).show(ctx, |ui| {
         ui.set_max_width(420.0);
         for t in app.toasts.iter().rev() {
             let accent = match t.kind {

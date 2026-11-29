@@ -54,7 +54,7 @@ pub fn segmented(ui: &mut Ui, p: &Palette, value: &mut String, options: &[(&str,
 /// An on/off switch with an accessible label.
 pub fn switch(ui: &mut Ui, p: &Palette, on: &mut bool, label: &str) -> bool {
     let (rect, mut resp) = ui.allocate_exact_size(vec2(44.0, 26.0), Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, *on, label));
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::CheckBox, true, *on, label));
     if resp.clicked() {
         *on = !*on;
         resp.mark_changed();

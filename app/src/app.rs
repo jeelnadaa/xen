@@ -540,6 +540,10 @@ impl App {
         }
     }
 
+    pub fn pending_start_set(&mut self, t: f64) {
+        self.pending_start = Some(t);
+    }
+
     pub fn current_path(&self) -> Option<String> {
         self.current.and_then(|i| self.playlist.get(i)).map(|p| p.path.clone())
     }

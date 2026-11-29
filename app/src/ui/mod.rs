@@ -26,7 +26,7 @@ impl eframe::App for App {
         let idle = self.time - self.ui.last_activity > self.s.interface.hide_delay_ms as f64 / 1000.0
             && !self.player.st.paused
             && video_mode
-            && !ctx.is_pointer_over_area();
+            && !ctx.is_pointer_over_egui();
         let chrome_hidden = self.ui.hide_all || self.ui.pip || (self.ui.fullscreen && idle);
 
         if !chrome_hidden {
@@ -195,7 +195,7 @@ impl App {
 
     fn handle_input(&mut self, ctx: &egui::Context) {
         // Drag and drop files, folders, subtitle files.
-        let dropped: Vec<std::path::PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect());
+        let dropped: Vec<std::path::PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect());
         if !dropped.is_empty() {
             let subs_only = dropped.iter().all(|d| crate::series::has_ext(d, crate::series::SUB_EXTS));
             let append = ctx.input(|i| i.modifiers.shift);
@@ -221,7 +221,7 @@ impl App {
             }
             return;
         }
-        if ctx.wants_keyboard_input() {
+        if ctx.egui_wants_keyboard_input() {
             // Text field focused: only Escape and palette shortcut pass through.
             let esc = ctx.input(|i| i.key_pressed(egui::Key::Escape));
             if esc {

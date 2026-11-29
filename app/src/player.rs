@@ -105,7 +105,7 @@ pub struct State {
     pub cache_seconds: f64,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub struct Stats {
     pub source_fps: f64,
     pub output_fps: f64,
@@ -317,7 +317,11 @@ impl Player {
     pub fn poll(&mut self) -> Vec<Event> {
         let mut out = vec![];
         let Some(m) = &self.mpv else { return out };
+        let mut raw = vec![];
         while let Some(ev) = m.poll_event() {
+            raw.push(ev);
+        }
+        for ev in raw {
             match &ev {
                 Event::Property { name, value } => self.on_prop(name, value),
                 Event::Log { level, prefix, text } => {
