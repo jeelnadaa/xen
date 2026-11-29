@@ -41,6 +41,7 @@ base64 = "0.22"
 interprocess = "2"
 log = "0.4"
 crossbeam-channel = "0.5"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Power", "Win32_Foundation", "Win32_UI_Shell", "Win32_System_Threading"] }
