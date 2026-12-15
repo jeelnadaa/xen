@@ -1,3 +1,4 @@
+import { desktop } from './desktop'
 import { useState } from 'react'
 import {
   Check,
@@ -26,6 +27,7 @@ import './panels.css'
 export const defaults = {
   ...processingDefaults,
   Keys: bindings,
+  'Check for updates': true,
   Incognito: false,
   'Resume playback': true,
   'Auto-play next': false,
@@ -60,6 +62,7 @@ const groups: Group[] = [
     [
       ['Incognito', 'Keep new plays out of watch history.'],
       ['Resume playback', 'Continue from the last saved position.'],
+      ['Check for updates', 'Check GitHub Releases daily when Xen is open.'],
     ],
   ],
   [
@@ -132,7 +135,9 @@ const groups: Group[] = [
     'Streaming',
     Globe,
     [['Network preload', 'Initial loading hint for direct links.', ['Metadata', 'Auto', 'None']]],
-    'Direct browser-compatible media links only. Site extraction requires yt-dlp.',
+    desktop
+      ? 'Direct links, HLS and public sites supported by yt-dlp.'
+      : 'Direct browser-compatible media links only. Site extraction requires yt-dlp.',
   ],
   [
     'Profiles',
@@ -140,12 +145,19 @@ const groups: Group[] = [
     [],
     'Native profile rules can apply Anime, Movies, Low Power or Streaming presets by folder, display or power source.',
   ],
-  ['Modules and plugins', Boxes, [], 'Native modules are unavailable in this design preview.'],
+  [
+    'Modules and plugins',
+    Boxes,
+    [],
+    desktop ? 'Built-in tools run locally.' : 'Native modules are unavailable in this design preview.',
+  ],
   [
     'Hardware',
     Cpu,
     [],
-    'Playback uses your browser’s decoder. Hardware detection and GPU selection require the desktop runtime.',
+    desktop
+      ? 'System hardware decoding with FFmpeg compatibility fallback.'
+      : 'Playback uses the browser decoder.',
   ],
   [
     'Advanced',
@@ -181,7 +193,7 @@ function EnginePreview({ name }: { name: string }) {
           ['Logical processors', navigator.hardwareConcurrency || 'Unknown'],
           ['Display', screen.width + ' × ' + screen.height],
           ['Picture-in-picture', document.pictureInPictureEnabled ? 'Supported' : 'Unavailable'],
-          ['Renderer', 'Browser managed'],
+          ['Renderer', desktop ? 'GPU first · Canvas fallback' : 'Browser managed'],
         ].map(([s, v]) => (
           <div key={s} className="setting row">
             <span>{s}</span>
@@ -285,6 +297,17 @@ export function Preferences({
                 })}
               {note && <p>{note}</p>}
               <EnginePreview name={name} />
+              {name === 'General' && desktop && (
+                <button
+                  className="soft"
+                  onClick={() => {
+                    close()
+                    window.dispatchEvent(new Event('xen-check'))
+                  }}
+                >
+                  Check for updates now
+                </button>
+              )}
               {(name === 'Frame generation' || name === 'Upscaling') && (
                 <Enhancements section={name} prefs={prefs} set={set} />
               )}
@@ -307,7 +330,11 @@ export function Preferences({
                 ].map((s) => (
                   <div key={s} className="setting row">
                     <span>{s}</span>
-                    <small>Unavailable</small>
+                    <small>
+                      {desktop && ['Subtitle tools', 'Streaming resolver', 'Shader presets'].includes(s)
+                        ? 'Built in'
+                        : 'Unavailable'}
+                    </small>
                   </div>
                 ))}
             </div>

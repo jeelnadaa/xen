@@ -1,0 +1,10 @@
+Xen includes separate command-line programs for optional media handling.
+yt-dlp release 2026.12.12 and its third-party components
+https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12
+https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/LICENSE
+FFmpeg binaries from imageio-ffmpeg 0.6.0
+https://pypi.org/project/imageio-ffmpeg/0.6.0/
+https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0/binaries
+https://ffmpeg.org/download.html
+These programs are separate from the Xen application. See the accompanying GPL license.
+Use the included ffmpeg -version and -buildconf for the exact version and build options.

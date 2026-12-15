@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>NSLocalNetworkUsageDescription</key><string>Connect directly with participants in a watch party.</string>
+<key>NSCameraUsageDescription</key><string>Record video with the selected camera in Media tools.</string>
+<key>NSMicrophoneUsageDescription</key><string>Record sound when you select camera and microphone capture.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoadsForMedia</key><true/></dict>
+</dict></plist>

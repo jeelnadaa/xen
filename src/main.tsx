@@ -1,3 +1,5 @@
+import { desktop, win, nativeFiles, pickMedia, watchFiles, link, transport } from './desktop'
+import { Updates } from './updates'
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -54,8 +56,8 @@ import { actionFor, bindings, type Action } from './keys'
 import './style.css'
 
 function App() {
-  const [history, setHistory] = useState(() => read('history', demo))
-  const [queue, setQueue] = useState<Media[]>(() => read('queue', demo.slice(0, 4)))
+  const [history, setHistory] = useState(() => read<Media[]>('history', desktop ? [] : demo))
+  const [queue, setQueue] = useState<Media[]>(() => read('queue', desktop ? [] : demo.slice(0, 4)))
   const [shared, setShared] = useState<Media[]>([])
   const [prefs, setPrefs] = useState<Prefs>(() => ({ ...defaults, ...read('prefs', {}) }))
   const [page, go] = useState('Library'),
@@ -131,15 +133,44 @@ function App() {
     menu(undefined)
   }
   function updateMedia(m: Media) {
-    if (privateMode) return
+    if (privateMode || m.guest || transport.guest) return
     setHistory((h) => [m, ...h.filter((x) => x.id !== m.id)])
     setQueue((q) => q.map((x) => (x.id === m.id ? m : x)))
   }
-  function start(m: Media, restart = false) {
-    close()
+  const opening = useRef(0)
+  async function start(m: Media, restart = false) {
+    if (transport.guest && !m.guest) {
+      toast('The host selects the party video.')
+      return
+    }
+    const ticket = ++opening.current
+    if (!m.guest) close()
+    if (desktop && m.path && !m.src) {
+      const [entry] = await nativeFiles([m.path]).catch(() => [])
+      if (ticket !== opening.current) return
+      if (!entry || entry.id !== m.id) {
+        toast('File moved or changed. Select it again.')
+        return
+      }
+      m = { ...m, src: entry.src }
+    }
+    if (desktop && m.url) {
+      const extract = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv|dailymotion\.com)$/i.test(
+        new URL(m.url).hostname,
+      )
+      try {
+        if (extract) toast('Resolving public stream…')
+        const result = await link(m.url, extract)
+        if (ticket !== opening.current) return
+        m = { ...m, ...result, title: result.title || m.title }
+      } catch (e) {
+        toast(String(e))
+        return
+      }
+    }
     if (!available(m)) {
       toast('Select ' + m.title + ' to reconnect this file.')
-      files.current?.click()
+      file()
       return
     }
     const next = { ...m, pos: restart || m.pos >= m.duration ? 0 : m.pos, last: Date.now() }
@@ -157,7 +188,15 @@ function App() {
           old = byId.get(m.id)
         return { ...old, ...m, pos: old?.pos || 0, duration: old?.duration || 0 }
       })
+    addMedia(added)
+  }
+  function addMedia(added: Media[]) {
     if (!added.length) return toast('Choose a video or audio file.')
+    added = added.map((m) => ({
+      ...m,
+      pos: byId.get(m.id)?.pos || 0,
+      duration: byId.get(m.id)?.duration || 0,
+    }))
     const incoming = new Map(added.map((x) => [x.id, x]))
     const unique = Array.from(incoming.values())
     setHistory((h) => (privateMode ? h : h.map((x) => incoming.get(x.id) || x)))
@@ -189,13 +228,23 @@ function App() {
       setUrl(value)
     }
   }
-  const file = () => files.current?.click(),
-    dir = () => folder.current?.click()
+  const incoming = useRef(addMedia)
+  incoming.current = addMedia
+  useEffect(() => watchFiles((batch) => incoming.current(batch), toast), [])
+  const choose = (folder: boolean) =>
+    pickMedia(folder)
+      .then((batch) => {
+        if (batch.length) incoming.current(batch)
+      })
+      .catch((e) => toast(String(e)))
+  const file = () => (desktop ? choose(false) : files.current?.click()),
+    dir = () => (desktop ? choose(true) : folder.current?.click())
   const navigate = (name: string) => {
     close()
     if (active) {
       play(undefined)
-      if (document.fullscreenElement) document.exitFullscreen()
+      if (win) win.setFullscreen(false)
+      else if (document.fullscreenElement) document.exitFullscreen()
     }
     go(name)
     search('')
@@ -605,7 +654,8 @@ function App() {
           saveProgress={updateMedia}
           back={() => {
             play(undefined)
-            if (document.fullscreenElement) document.exitFullscreen()
+            if (win) win.setFullscreen(false)
+            else if (document.fullscreenElement) document.exitFullscreen()
           }}
           mediaTools={() => show('Media tools')}
           settings={() => show('Settings')}
@@ -716,7 +766,11 @@ function App() {
               stream(url)
             }}
           >
-            <p>Paste a direct HTTP or HTTPS media link supported by your browser.</p>
+            <p>
+              {desktop
+                ? 'Paste a media link, HLS playlist or supported public video page.'
+                : 'Paste a direct HTTP or HTTPS media link supported by your browser.'}
+            </p>
             <input
               data-first
               type="url"
@@ -741,6 +795,10 @@ function App() {
           visible={modal === 'Watch party'}
           live={party}
           setLive={(v) => {
+            if (!v && active?.guest) {
+              play(undefined)
+              win?.setFullscreen(false)
+            }
             setShared(v ? items : [])
             setParty(v)
           }}
@@ -748,6 +806,9 @@ function App() {
           queue={shared}
           edit={setShared}
           recent={history}
+          stopGuest={() => {
+            if (active?.guest) play(undefined)
+          }}
           active={active}
           start={start}
         />
@@ -760,6 +821,7 @@ function App() {
           Drop to open
         </div>
       )}
+      {desktop && <Updates idle={!active && !modal && !context} enabled={prefs['Check for updates']} />}
       <Tips />
       <div role="status" className={'toast ' + (notice ? 'show' : '')}>
         {notice}

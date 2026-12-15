@@ -1,0 +1,15 @@
+{
+  "identifier": "main",
+  "description": "Xen local application window",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-set-always-on-top",
+    "updater:default",
+    "process:allow-restart"
+  ]
+}

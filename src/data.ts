@@ -2,6 +2,10 @@ import sunset from './art/sunset.webp'
 import films from './art/films.webp'
 import stories from './art/stories.webp'
 export type Media = {
+  path?: string
+  hls?: boolean
+  extracted?: boolean
+  guest?: boolean
   id: string
   title: string
   detail: string
@@ -46,7 +50,7 @@ export function artStyle(m: Media) {
     backgroundPosition: (n % 2 ? '100%' : '0') + ' ' + (n % 4 > 1 ? '100%' : '0'),
   }
 }
-export const available = (m: Media) => !!(m.src || m.url || m.art != null)
+export const available = (m: Media) => !!(m.path || m.src || m.url || m.art != null)
 export const clock = (n: number) =>
   [Math.floor(n / 3600), Math.floor(n / 60) % 60, Math.floor(n) % 60]
     .slice(n >= 3600 ? 0 : 1)

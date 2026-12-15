@@ -1,3 +1,14 @@
 node_modules/
 dist/
 test-output/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/resources/*
+!src-tauri/resources/NOTICE.txt
+src-tauri/icons/android/
+src-tauri/icons/ios/
+*.key
+*.key.pub
+*.sig
+release-assets/
+*.log

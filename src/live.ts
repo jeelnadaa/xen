@@ -128,7 +128,7 @@ export function useProcessing(
       canvas = document.createElement('canvas')
       Object.assign(canvas, out)
       try {
-        if (fallback || v?.currentSrc.startsWith('http')) throw Error()
+        if (fallback || (v?.currentSrc.startsWith('http') && !v.crossOrigin)) throw Error()
         renderer = shaderRenderer(canvas, size, preset)
         canvas.addEventListener('webglcontextlost', lost)
       } catch {

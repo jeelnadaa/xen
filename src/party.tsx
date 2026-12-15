@@ -1,8 +1,10 @@
+import { api, desktop, pickMedia, transport, track, type Snapshot, type Track } from './desktop'
 import { useState, useEffect, useRef } from 'react'
 import { Users, Send, LogOut, Copy, X, ArrowUp, ArrowDown, Trash2, Plus, FolderOpen } from 'lucide-react'
 import { Modal, Toggle, Choice, Select, Art, Icon } from './ui'
 import { type Media, parseTime, available, localFile, mediaFile } from './data'
 export function Party({
+  stopGuest,
   visible,
   live,
   setLive,
@@ -15,6 +17,7 @@ export function Party({
   docked,
   seek,
 }: {
+  stopGuest: () => void
   docked: boolean
   seek: (time: number) => void
   visible: boolean
@@ -44,6 +47,149 @@ export function Party({
     [notice, say] = useState('')
   const picker = useRef<HTMLInputElement>(null)
   const host = mode === 'Host'
+  const [snapshot, receive] = useState<Snapshot>(),
+    [locked, restrict] = useState(false),
+    [busy, pending] = useState(false)
+  const [invite, share] = useState(''),
+    [error, warn] = useState('')
+  const outgoing = useRef<string[]>([])
+  const incoming = useRef(''),
+    busyJoin = useRef(false)
+  const [matches, match] = useState<Media[]>([])
+  function send(s: string) {
+    if (desktop) outgoing.current.push(s)
+    else add([...messages, s])
+  }
+  async function begin() {
+    if (!desktop) {
+      setLive(true)
+      return
+    }
+    if (busyJoin.current) return
+    busyJoin.current = true
+    pending(true)
+    warn('')
+    try {
+      if (!nick.trim()) throw Error('Choose a nickname.')
+      if (host) {
+        share(await api<string>('host', { title: name, nick, streaming: stream === 'Host streams' }))
+      } else {
+        const s = await api<Snapshot>('join', { code, nick })
+        receive(s)
+        setName(s.name)
+        setStream(s.streaming ? 'Host streams' : 'Sync only')
+      }
+      transport.guest = !host
+      setLive(true)
+    } catch (e) {
+      warn(String(e))
+    } finally {
+      pending(false)
+      busyJoin.current = false
+    }
+  }
+  const latest = useRef({ queue, active, recent, matches, locked, start, stopGuest, edit })
+  latest.current = { queue, active, recent, matches, locked, start, stopGuest, edit }
+  useEffect(() => {
+    if (!live || !desktop) return
+    let ended = false,
+      timer = 0,
+      drops = 0,
+      queueKey = ''
+    async function poll() {
+      const state = latest.current
+      const begin = performance.now()
+      const clock = state.active ? transport.status() : { time: 0, playing: false, speed: 1 }
+      const list = state.queue.map(track)
+      const key = JSON.stringify(list)
+      const message = outgoing.current[0] || ''
+      const packet = host
+        ? { clock, locked: state.locked, queue: key === queueKey ? undefined : list, chat: message }
+        : { chat: message, control: transport.action }
+      transport.action = undefined
+      try {
+        const snap = await api<Snapshot>('exchange', { packet })
+        if (ended) return
+        if (message) outgoing.current.shift()
+        queueKey = key
+        receive(snap)
+        add(snap.chat)
+        drops = 0
+        if (host) {
+          if (snap.control && !state.locked) transport.apply(snap.control)
+          warn('')
+        } else {
+          transport.locked = snap.locked
+          const clock = snap.clock,
+            item = clock.item
+          const find = (m: Track) =>
+            [...state.matches, ...state.recent].find(
+              (x) => x.id === m.id && m.id !== 'url' && available(x),
+            )
+          state.edit(snap.queue.map((m) => ({ ...m, detail: 'Watch party', pos: 0, guest: true })))
+          if (!item) {
+            warn('Waiting for the host to open a video.')
+            incoming.current = ''
+            state.stopGuest()
+          } else if (item.id !== state.active?.id || !state.active?.guest) {
+            const local = find(item)
+            if (!snap.src && !local) {
+              warn('Open the matching local file for ' + item.title + '.')
+              state.stopGuest()
+            } else if (incoming.current !== item.id) {
+              warn('')
+              incoming.current = item.id
+              state.start({
+                ...item,
+                detail: 'Watch party',
+                ...local,
+                src: snap.src || local?.src,
+                pos: clock.time,
+                guest: true,
+              })
+            }
+          } else {
+            incoming.current = ''
+            warn('')
+            if (clock.playing)
+              clock.time += Math.min(1, (performance.now() - begin) / 2000) * clock.speed
+            transport.apply(clock)
+          }
+        }
+      } catch {
+        if (ended) return
+        warn('Connection interrupted. Reconnecting…')
+        if (++drops >= 8) {
+          setLive(false)
+          warn('Connection lost. Check that the host is still online.')
+          return
+        }
+      }
+      if (!ended) timer = window.setTimeout(poll, drops ? 1500 : 300)
+    }
+    poll()
+    return () => {
+      ended = true
+      clearTimeout(timer)
+      transport.guest = false
+      transport.locked = false
+      transport.action = undefined
+      api('leave').catch(() => {})
+    }
+  }, [live, host])
+  async function pick(matching = false) {
+    try {
+      const batch = await pickMedia()
+      if (batch.length) {
+        if (matching) {
+          incoming.current = ''
+          match(batch)
+        } else append(batch)
+      }
+    } catch (e) {
+      warn(String(e))
+    }
+  }
   function append(batch: Media[]) {
     if (!host) return
     const unique = new Map(queue.map((m) => [m.id, m]))
@@ -74,16 +220,51 @@ export function Party({
       <div className="partyNote">
         <Users size={21} />
         <span>
-          Local preview<small>No network connection or live invitations.</small>
+          {desktop ? (
+            <>
+              {live ? name : 'Watch together'}
+              <small>
+                {live
+                  ? stream + ' · ' + (snapshot?.people.length || 1) + ' connected'
+                  : 'Direct encrypted connection · LAN or private VPN'}
+              </small>
+            </>
+          ) : (
+            <>
+              Local preview<small>No network connection or live invitations.</small>
+            </>
+          )}
         </span>
       </div>
+      {error && <p role="alert">{error}</p>}
+      {desktop && live && !host && (
+        <button className="soft" onClick={() => pick(true)}>
+          Match local files
+        </button>
+      )}
+      {desktop && live && host && (
+        <button
+          className="item"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(invite)
+              copy(true)
+            } catch {
+              warn('Select the invitation in People to copy it.')
+            }
+          }}
+        >
+          <Copy size={16} />
+          {copied ? 'Invitation copied' : 'Copy invitation'}
+        </button>
+      )}
       {!live ? (
         <>
           <Choice value={mode} change={choose} options={['Host', 'Join']} />
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              setLive(true)
+              begin()
             }}
           >
             <label>
@@ -113,7 +294,7 @@ export function Party({
                 <p>
                   {stream === 'Sync only'
                     ? 'Each guest needs a matching copy of the video.'
-                    : 'Four guests at 6 Mbps would need 24 Mbps of upload.'}{' '}
+                    : 'Guests can access the current local file while it plays. Share only media you have permission to share.'}{' '}
                   In a live party, guests can see the host’s IP address.
                 </p>
               </>
@@ -128,15 +309,29 @@ export function Party({
                 />
               </label>
             )}
-            <button className="primary">
+            <button className="primary" disabled={busy}>
               <Users size={18} />
-              {mode === 'Host' ? 'Preview party' : 'Preview as guest'}
+              {busy
+                ? 'Connecting…'
+                : desktop
+                  ? host
+                    ? 'Start party'
+                    : 'Join party'
+                  : mode === 'Host'
+                    ? 'Preview party'
+                    : 'Preview as guest'}
             </button>
           </form>
         </>
       ) : confirm ? (
         <>
-          <p>Leave the preview and clear this chat?</p>
+          <p>
+            {desktop
+              ? host
+                ? 'End this party for everyone?'
+                : 'Leave this party?'
+              : 'Leave the preview and clear this chat?'}
+          </p>
           <div className="actions">
             <button
               className="primary"
@@ -180,7 +375,7 @@ export function Party({
                   <button
                     key={emoji}
                     onClick={() => {
-                      add([...messages, emoji])
+                      send(emoji)
                       react({ emoji, id: burst.id + 1 })
                     }}
                   >
@@ -192,7 +387,7 @@ export function Party({
                 className="row"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (text.trim()) add([...messages, text])
+                  if (text.trim()) send(text.trim())
                   type('')
                 }}
               >
@@ -207,6 +402,33 @@ export function Party({
                   <Send size={18} />
                 </button>
               </form>
+            </>
+          ) : tab === 'People' && desktop ? (
+            <>
+              {snapshot?.people.map((person, i) => (
+                <div key={i} className="setting row">
+                  <i className="dot" />
+                  {person}
+                  <kbd>{i ? 'Guest' : 'Host'}</kbd>
+                </div>
+              ))}
+              {host ? (
+                <>
+                  <div className="setting row">
+                    <span>Host-only playback</span>
+                    <Toggle label="Host-only playback" on={locked} change={restrict} />
+                  </div>
+                  <label>
+                    Invitation
+                    <input readOnly value={invite} onFocus={(e) => e.target.select()} />
+                  </label>
+                  <small>Share only with people you trust. Anyone with the invitation can join.</small>
+                </>
+              ) : (
+                <p>
+                  {snapshot?.locked ? 'Host controls playback.' : 'Everyone can play, pause and seek.'}
+                </p>
+              )}
             </>
           ) : tab === 'People' ? (
             <>
@@ -255,7 +477,10 @@ export function Party({
                       e.target.value = ''
                     }}
                   />
-                  <button className="primary" onClick={() => picker.current?.click()}>
+                  <button
+                    className="primary"
+                    onClick={() => (desktop ? pick() : picker.current?.click())}
+                  >
                     <FolderOpen size={16} />
                     Add files
                   </button>
@@ -298,7 +523,7 @@ export function Party({
                       <span>
                         {m.title}
                         <small>
-                          {!available(m)
+                          {!available(m) && !m.guest
                             ? 'Unavailable'
                             : m.id === active?.id
                               ? 'Now playing'

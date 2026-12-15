@@ -1,3 +1,5 @@
+import { win, desktop, api, link, transport, track } from './desktop'
+import Hls from 'hls.js'
 import { useState, useEffect, useRef, type PointerEvent } from 'react'
 import {
   ArrowLeft,
@@ -193,7 +195,7 @@ export function Player({
       prefs['Remember volume'] ? read('volume', 0.72) : 0.72,
     ),
     [muted, mute] = useState(prefs['Start muted'])
-  const [speed, rate] = useState(parseFloat(prefs['Default speed'])),
+  const [speed, setSpeed] = useState(parseFloat(prefs['Default speed'])),
     [menu, open] = useState(''),
     [idle, hide] = useState(false),
     [drag, busy] = useState(false),
@@ -219,6 +221,9 @@ export function Player({
     setBookmarks(list)
     if (!prefs.Incognito) save('marks.' + m.id, list)
   }
+  function rate(n: number) {
+    if (!transport.request({ speed: n })) setSpeed(n)
+  }
   const now = () => video.current?.currentTime ?? current.current
   function addMark() {
     const time = now()
@@ -231,7 +236,52 @@ export function Player({
   }
   const sync = useSync(cues, now, toast)
   const delayStep = parseInt(prefs['Delay step'])
-  const sound = useSound(video, m, toast, muted)
+  const [source, setSource] = useState(m.src || m.url),
+    [hls, setHls] = useState(!!m.hls || !!m.url?.match(/\.m3u8(?:$|\?)/i)),
+    [status, explain] = useState('')
+  const tried = useRef(false)
+  const sound = useSound(video, { ...m, src: m.src ? source : undefined }, toast, muted)
+  async function fallback() {
+    if (tried.current || !desktop || (!m.path && (!m.url || m.extracted))) {
+      fail(true)
+      load(false)
+      setPlaying(false)
+      return
+    }
+    tried.current = true
+    load(true)
+    try {
+      if (m.path) {
+        explain('Preparing a compatible copy with FFmpeg…')
+        setSource(await api<string>('convert', { id: m.id }))
+      } else if (m.url) {
+        explain('Resolving the public video page…')
+        const r = await link(m.url, true)
+        setHls(r.hls)
+        setSource(r.src)
+      }
+      explain('')
+    } catch (e) {
+      explain(String(e))
+      load(false)
+      fail(true)
+    }
+  }
+  const useHls = hls && Hls.isSupported()
+  useEffect(() => {
+    const v = video.current
+    if (!v || !source || !useHls) return
+    const h = new Hls({ enableWorker: false })
+    h.on(Hls.Events.ERROR, (_, data) => {
+      if (data.fatal) {
+        h.destroy()
+        fallback()
+      }
+    })
+    h.loadSource(source)
+    h.attachMedia(v)
+    return () => h.destroy()
+  }, [source, useHls])
   const recorder = useRecorder(video, toast)
   const keys = prefs.Keys
   const label = (s: string, a: Action) => (keys[a] ? s + ' (' + keys[a] + ')' : s)
@@ -298,7 +348,8 @@ export function Player({
   function feedback(text: string) {
     flash((prev) => ({ key: prev.key + 1, text }))
   }
-  function seek(n: number) {
+  function seek(n: number, remote = false) {
+    if (!remote && transport.request({ time: clamp(n, duration) })) return
     const p = clamp(n, duration)
     if (video.current && duration) video.current.currentTime = p
     current.current = p
@@ -330,6 +381,10 @@ export function Player({
       open('')
       return
     }
+    if (transport.request({ playing: !playing })) {
+      if (transport.locked) toast('Only the host can control playback.')
+      return
+    }
     if (pos >= duration && duration) seek(0)
     if (demo) setPlaying(!playing)
     else if (video.current?.paused)
@@ -339,6 +394,13 @@ export function Player({
     wake()
   }
   function fullscreen() {
+    if (win) {
+      win
+        .setFullscreen(!full)
+        .then(() => screen(!full))
+        .catch(() => toast('Could not change fullscreen.'))
+      return
+    }
     if (document.fullscreenElement) document.exitFullscreen()
     else document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen is unavailable.'))
   }
@@ -389,6 +451,28 @@ export function Player({
   }
   useEffect(() => {
     partySeek.current = seek
+    transport.status = () => ({ item: track(m), time: now(), playing: playing && !loading, speed })
+    transport.apply = (r) => {
+      if (
+        r.item?.id !== track(m).id ||
+        loading ||
+        !Number.isFinite(r.time) ||
+        !(r.speed >= 0.25 && r.speed <= 8)
+      )
+        return
+      const drift = r.time - now(),
+        hard = Math.abs(drift) > (playing && r.playing ? 0.8 : 0.08)
+      if (hard) seek(r.time, true)
+      if (speed !== r.speed) setSpeed(r.speed)
+      const v = video.current
+      if (v) {
+        v.playbackRate =
+          r.speed *
+          (hard || Math.abs(drift) < 0.04 ? 1 : 1 + Math.max(-0.05, Math.min(0.05, drift * 0.2)))
+        if (r.playing && v.paused) v.play().catch(() => {})
+        if (!r.playing && !v.paused) v.pause()
+      } else setPlaying(r.playing)
+    }
   })
   useEffect(() => {
     if (docked) open('')
@@ -433,12 +517,18 @@ export function Player({
     window.addEventListener('pointerup', release)
     window.addEventListener('pointercancel', release)
     window.addEventListener('blur', release)
-    const change = () => screen(!!document.fullscreenElement)
+    const change = () => {
+      if (win) win.isFullscreen().then(screen)
+      else screen(!!document.fullscreenElement)
+    }
+    change()
+    const resize = win?.onResized(change)
     document.addEventListener('fullscreenchange', change)
     return () => {
       window.removeEventListener('pointerup', release)
       window.removeEventListener('pointercancel', release)
       window.removeEventListener('blur', release)
+      resize?.then((stop) => stop())
       document.removeEventListener('fullscreenchange', change)
       clearTimeout(single.current)
       clearTimeout(idleTimer.current)
@@ -507,6 +597,7 @@ export function Player({
       const k = e.key.toLowerCase()
       if (k === 'escape') {
         if (menu) open('')
+        else if (full && win) fullscreen()
         else if (!full) {
           remember()
           back()
@@ -704,7 +795,8 @@ export function Player({
           ) : (
             <video
               ref={video}
-              src={m.src || m.url}
+              crossOrigin={desktop && source?.startsWith('http://127.0.0.1:') ? 'anonymous' : undefined}
+              src={useHls ? undefined : source}
               autoPlay
               playsInline
               preload={prefs['Network preload'].toLowerCase()}
@@ -729,11 +821,7 @@ export function Player({
               onWaiting={() => load(true)}
               onPause={() => setPlaying(false)}
               onEnded={finish}
-              onError={() => {
-                fail(true)
-                load(false)
-                setPlaying(false)
-              }}
+              onError={fallback}
               onTimeUpdate={(e) => {
                 const v = e.currentTarget
                 position(v.currentTime)
@@ -778,13 +866,16 @@ export function Player({
             <h2>{m.title}</h2>
           </div>
         )}
+        {loading && status && (
+          <div style={{ position: 'absolute', top: '58%', color: 'white' }}>{status}</div>
+        )}
         {loading && <div className="spinner" role="status" aria-label="Buffering" />}
       </div>
       {failed && (
         <div className="failure">
           <FileWarning size={38} />
           <h2>Couldn’t play this source</h2>
-          <p>Check the link or choose a browser-compatible video such as H.264 MP4 or WebM.</p>
+          <p>{status || 'Check your connection, file format or media URL.'}</p>
           <button className="primary" onClick={back}>
             Back to library
           </button>
