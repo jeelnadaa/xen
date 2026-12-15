@@ -69,6 +69,8 @@ fn main() {
             media::local,
             media::resolve,
             media::convert,
+            media::export_media,
+            media::subtitles,
             media::launch_files,
             party::host,
             party::join,

@@ -12,9 +12,9 @@ const packages = [
 const licenses = packages
   .map((p) => p + '\n' + readFileSync('node_modules/' + p + '/LICENSE', 'utf8'))
   .join('\n\n')
-export default defineConfig(({mode})=>({
+export default defineConfig(({ mode }) => ({
   plugins: [
-    mode!=='desktop'&&viteSingleFile(),
+    mode !== 'desktop' && viteSingleFile(),
     {
       name: 'bundle-licenses',
       transformIndexHtml(html) {

@@ -1,3 +1,4 @@
+import { api, desktop, pickMedia } from './desktop'
 import { useState, useEffect, useRef } from 'react'
 import {
   Disc3,
@@ -230,6 +231,62 @@ function Capture({ options }: { options: Record<string, string> }) {
     </>
   )
 }
+function Export({ source }: { source?: Media }) {
+  const [media, set] = useState(source?.path ? source : undefined),
+    [busy, work] = useState(false),
+    [status, report] = useState('')
+  const choices = [
+    'MP4 · H.264 + AAC',
+    'MKV · Copy tracks',
+    'Audio · MP3',
+    'Audio · FLAC',
+    'Audio · WAV',
+  ]
+  const [mode, choose] = useState(choices[0])
+  async function run() {
+    if (!media) return
+    work(true)
+    report('Choose a new filename. Xen keeps the original file.')
+    try {
+      report(await api<string>('export_media', { id: media.id, mode }))
+    } catch (e) {
+      report(String(e))
+    } finally {
+      work(false)
+    }
+  }
+  return (
+    <>
+      <div className="row setting">
+        <span>
+          Source<small>{media?.file || 'Select a video or audio file'}</small>
+        </span>
+        <button
+          className="soft"
+          disabled={busy}
+          onClick={async () => {
+            try {
+              const [file] = await pickMedia()
+              if (file) set(file)
+            } catch (e) {
+              report(String(e))
+            }
+          }}
+        >
+          Browse
+        </button>
+      </div>
+      <div className="row setting">
+        <span>Format</span>
+        <Select label="Export format" options={choices} value={mode} change={choose} />
+      </div>
+      <p role="status">{status}</p>
+      <button className="primary" disabled={busy || !media} onClick={run}>
+        {busy ? 'Preparing export…' : 'Save a copy'}
+      </button>
+    </>
+  )
+}
 export function MediaTools({ source, close }: { source?: Media; close: () => void }) {
   const [page, select] = useState(0),
     [draft, edit] = useState<Record<number, Record<string, string>>>({})
@@ -266,38 +323,44 @@ export function MediaTools({ source, close }: { source?: Media; close: () => voi
           <div className="studioHead">
             <I size={25} />
             <h2>{name}</h2>
-            <small>{page ? 'Desktop preview' : 'Local'}</small>
+            <small>{page && !(desktop && page === 3) ? 'Preset only' : 'Local'}</small>
           </div>
           <p>{note}</p>
-          {page > 0 && (
-            <div className="row setting">
-              <span>Current media</span>
-              <small>{source?.title || 'No media open'}</small>
-            </div>
-          )}
-          {visibleFields.map(([k, values]) => (
-            <div className="row setting" key={k}>
-              <span>{k}</span>
-              <Select label={k} options={values} value={options[k]} change={(v) => change(k, v)} />
-            </div>
-          ))}
-          {page === 0 ? (
-            <Capture options={options} />
+          {desktop && page === 3 ? (
+            <Export source={source} />
           ) : (
             <>
-              <div className="actions">
-                <button
-                  className="soft"
-                  onClick={() => exportJSON({ tool: name, options: preset }, 'xen-preset')}
-                >
-                  <Download size={16} />
-                  Export preset
-                </button>
-                <button className="link" onClick={() => edit({ ...draft, [page]: {} })}>
-                  Reset
-                </button>
-              </div>
-              <p>Exports settings only. The desktop module performs the operation.</p>
+              {page > 0 && (
+                <div className="row setting">
+                  <span>Current media</span>
+                  <small>{source?.title || 'No media open'}</small>
+                </div>
+              )}
+              {visibleFields.map(([k, values]) => (
+                <div className="row setting" key={k}>
+                  <span>{k}</span>
+                  <Select label={k} options={values} value={options[k]} change={(v) => change(k, v)} />
+                </div>
+              ))}
+              {page === 0 ? (
+                <Capture options={options} />
+              ) : (
+                <>
+                  <div className="actions">
+                    <button
+                      className="soft"
+                      onClick={() => exportJSON({ tool: name, options: preset }, 'xen-preset')}
+                    >
+                      <Download size={16} />
+                      Export preset
+                    </button>
+                    <button className="link" onClick={() => edit({ ...draft, [page]: {} })}>
+                      Reset
+                    </button>
+                  </div>
+                  <p>This preset is available for configuration only.</p>
+                </>
+              )}
             </>
           )}
         </section>

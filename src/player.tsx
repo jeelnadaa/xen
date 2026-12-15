@@ -186,6 +186,13 @@ export function Player({
   const video = useRef<HTMLVideoElement>(null),
     sub = useRef<HTMLInputElement>(null),
     frame = useRef<HTMLDivElement>(null)
+  const [topmost, pin] = useState(false)
+  useEffect(() => {
+    win
+      ?.isAlwaysOnTop()
+      .then(pin)
+      .catch(() => {})
+  }, [])
   const [pos, position] = useState(prefs['Resume playback'] ? m.pos : 0),
     [duration, total] = useState(m.duration)
   const [playing, setPlaying] = useState(demo),
@@ -235,6 +242,32 @@ export function Player({
     toast('Bookmark saved · ' + clock(time))
   }
   const sync = useSync(cues, now, toast)
+  const subRequest = useRef(0)
+  const [trackNumber, selectTrack] = useState(1)
+  async function nativeCues(index?: number) {
+    const ticket = ++subRequest.current
+    try {
+      const text = await api<string>('subtitles', { id: m.id, index })
+      if (ticket !== subRequest.current) return
+      const found = parseCues(text)
+      if (!found.length) {
+        if (index != null) toast('No text cues in this track.')
+        return
+      }
+      sync.reset()
+      setCues(found)
+      setName(index == null ? 'Sidecar subtitles' : 'Embedded track ' + (index + 1))
+      caption(index != null || prefs['Show captions'])
+    } catch (e) {
+      if (index != null) toast(String(e))
+    }
+  }
+  useEffect(() => {
+    if (desktop && m.path) nativeCues()
+    return () => {
+      subRequest.current++
+    }
+  }, [])
   const delayStep = parseInt(prefs['Delay step'])
   const [source, setSource] = useState(m.src || m.url),
     [hls, setHls] = useState(!!m.hls || !!m.url?.match(/\.m3u8(?:$|\?)/i)),
@@ -1098,6 +1131,18 @@ export function Player({
                 action={recorder.toggle}
               />
               <Item icon={Clapperboard} text="Media tools" action={mediaTools} />
+              {win && (
+                <Item
+                  text="Always on top"
+                  active={topmost}
+                  action={() =>
+                    win!
+                      .setAlwaysOnTop(!topmost)
+                      .then(() => pin(!topmost))
+                      .catch(() => toast('Unavailable on this desktop.'))
+                  }
+                />
+              )}
               <Item
                 icon={Blend}
                 text="Frame generation"
@@ -1306,6 +1351,7 @@ export function Player({
                 onChange={async (e) => {
                   const f = e.target.files?.[0]
                   if (!f) return
+                  subRequest.current++
                   const lines = parseCues(await f.text())
                   if (!lines.length) return toast('No readable SRT or VTT cues found.')
                   sync.reset()
@@ -1315,6 +1361,26 @@ export function Player({
                 }}
               />
               <Item icon={Upload} text="Load SRT or WebVTT" action={() => sub.current?.click()} />
+              {desktop && m.path && (
+                <div className="row setting">
+                  <span>Embedded text</span>
+                  <Select
+                    label="Embedded track"
+                    options={Array.from({ length: 16 }, (_, i) => String(i + 1))}
+                    value={String(trackNumber)}
+                    change={(v) => selectTrack(+v)}
+                  />
+                  <button
+                    className="soft"
+                    onClick={() => {
+                      toast('Reading embedded subtitles…')
+                      nativeCues(trackNumber - 1)
+                    }}
+                  >
+                    Load
+                  </button>
+                </div>
+              )}
               {subname ? (
                 <>
                   <Item text={subname} active={captions} action={() => caption(!captions)} />
