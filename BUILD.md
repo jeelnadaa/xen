@@ -5,7 +5,7 @@ Use a native runner or machine for each target. The repository includes npm and 
 ## System packages
 
 - Windows x64 needs the MSVC Rust toolchain, Visual Studio Build Tools with Desktop development with C++, a Windows SDK and WebView2. Use PowerShell and substitute `npm.cmd` if script execution is restricted.
-- macOS needs the Xcode command-line tools and an SDK for your architecture. CI uses separate runners for Apple Silicon and Intel.
+- macOS needs the Xcode command-line tools and an SDK for your architecture. CI builds both Mac architectures from the Intel runner pool. It checks the app and bundled tool architectures with lipo.
 - Ubuntu 22.04 needs `build-essential libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils libfuse2 rpm ffmpeg gstreamer1.0-libav gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly`. See [Tauri’s AppImage notes](https://v2.tauri.app/distribute/appimage/) for compatibility limits.
 - Fedora equivalents include `gcc gcc-c++ make webkit2gtk4.1-devel gtk3-devel libappindicator-gtk3-devel librsvg2-devel patchelf rpm-build`. On Arch, start with `base-devel webkit2gtk-4.1 libappindicator-gtk3 librsvg patchelf`. Install GStreamer plugins for the formats you need. The Debian-based runner builds the distributed Linux packages.
 

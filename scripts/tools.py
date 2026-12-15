@@ -49,6 +49,7 @@ with TemporaryDirectory() as tmp:
         path.chmod(0o755)
         if sys.platform=="darwin":
             subprocess.run(["codesign","--force","--sign","-",str(path)],check=True)
-    if not (target.startswith("x86_64") and platform.machine()=="arm64"):
+    native = target.startswith(("aarch64", "arm64")) == (platform.machine() == "arm64")
+    if sys.platform != "darwin" or native:
         subprocess.run([str(ff),"-version"],check=True)
     subprocess.run([str(yt),"--version"],check=True)
