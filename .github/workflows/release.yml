@@ -2,7 +2,7 @@ name: Desktop release
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'Xen.html']
+    paths-ignore: ['**.md', 'Xen.html', 'website/**', 'wrangler.jsonc', '.gitignore', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: read

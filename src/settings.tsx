@@ -23,6 +23,7 @@ import { Modal, Toggle, Select, Icon } from './ui'
 import { processingDefaults } from './live'
 import { bindings, KeyEditor } from './keys'
 import { Enhancements } from './enhance'
+import { ModelsPanel } from './models-panel'
 import './panels.css'
 export const defaults = {
   ...processingDefaults,
@@ -30,7 +31,8 @@ export const defaults = {
   'Check for updates': true,
   Incognito: false,
   'Resume playback': true,
-  'Auto-play next': false,
+  'Auto-play next': true,
+  'Find playlist automatically': true,
   'Double-click fullscreen': true,
   'Seek step': '10s',
   'Mouse wheel': 'Volume',
@@ -70,6 +72,10 @@ const groups: Group[] = [
     Clapperboard,
     [
       ['Auto-play next', 'Continue through the current queue.'],
+      [
+        'Find playlist automatically',
+        'When opening one desktop file, use a nearby M3U playlist or queue matching media in the folder.',
+      ],
       ['Loop file', 'Repeat the current video.'],
       ['Repeat playlist', 'Return to the first item at the end of the queue.'],
       ['Default speed', 'Applied when opening a file.', ['0.5×', '0.75×', '1×', '1.25×', '1.5×', '2×']],
@@ -83,6 +89,7 @@ const groups: Group[] = [
   ],
   ['Upscaling', Expand, []],
   ['Frame generation', Blend, []],
+  ['Models', Boxes, []],
   [
     'Audio',
     AudioLines,
@@ -220,6 +227,7 @@ export function Preferences({
   const found = groups.filter(([name, , rows]) =>
     q
       ? match(name) ||
+        (name === 'Models' && match('download models gpu hardware')) ||
         rows.some(([s]) => match(s)) ||
         (name === 'Controls' &&
           (match('keyboard shortcuts keybinds') || Object.keys(bindings).some(match)))
@@ -255,7 +263,9 @@ export function Preferences({
             <div key={name}>
               <h2>{name}</h2>
               {rows
-                .filter(([s]) => match(name) || match(s))
+                .filter(
+                  ([s]) => (desktop || s !== 'Find playlist automatically') && (match(name) || match(s)),
+                )
                 .map(([key, hint, options]) => {
                   const value = prefs[key],
                     change = (v: string | boolean) => set({ ...prefs, [key]: v })
@@ -297,6 +307,7 @@ export function Preferences({
                 })}
               {note && <p>{note}</p>}
               <EnginePreview name={name} />
+              {name === 'Models' && <ModelsPanel prefs={prefs} set={set} />}
               {name === 'General' && desktop && (
                 <button
                   className="soft"

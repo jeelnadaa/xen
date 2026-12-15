@@ -623,6 +623,32 @@ option {
   align-items: center;
   gap: 10px;
 }
+.playlistBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 18px;
+  padding: 14px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.playlistBar select {
+  max-width: min(100%, 230px);
+  text-overflow: ellipsis;
+}
+.playlistBar > span {
+  margin-left: auto;
+  font-size: 13px;
+}
+.playlistForm {
+  display: grid;
+  gap: 16px;
+}
+.playlistForm button {
+  justify-self: end;
+}
 .sectionTitle {
   margin: clamp(26px, 3cqw, 48px) 0 18px;
   min-height: 32px;

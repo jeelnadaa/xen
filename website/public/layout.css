@@ -1,0 +1,582 @@
+@media (min-aspect-ratio: 21/10) and (min-width: 1100px) {
+  .film:not(.split) img {
+    object-position: 50% 27%;
+  }
+  .hero {
+    min-height: max(820px, 100svh);
+  }
+}
+@media (max-width: 1180px) {
+  .scenes {
+    gap: 16px;
+  }
+  .intro p {
+    max-width: 22em;
+  }
+  .studio {
+    grid-template-columns: 1.35fr 1fr;
+    gap: 5vw;
+  }
+  .splitButton a {
+    padding: 0 16px 0 22px;
+  }
+  .demo {
+    padding: 0 19px;
+  }
+  .intro {
+    padding-bottom: 10vh;
+  }
+}
+@media (max-width: 1050px) {
+  .scenes {
+    position: relative;
+    bottom: auto;
+    justify-content: flex-end;
+    margin-bottom: 15px;
+  }
+  .intro {
+    padding: 50px 0 34px;
+  }
+  nav {
+    gap: 24px;
+  }
+  .shade {
+    background:
+      linear-gradient(0deg, #080808f5 1%, #09090966 25%, transparent 55%),
+      linear-gradient(90deg, #060606c9, #06060667 46%, transparent 85%),
+      linear-gradient(#0007, transparent 25%);
+  }
+  .film img,
+  .film.split img {
+    object-position: 57% 35%;
+  }
+  .film.split.last img {
+    object-position: 57% 65%;
+  }
+  .intro p {
+    max-width: 21em;
+  }
+  .intro h1 {
+    font-size: clamp(82px, 10.6vw, 100px);
+  }
+  .screenWrap,
+  .room {
+    perspective: 1050px;
+  }
+  .studio,
+  .answers,
+  .party {
+    grid-template-columns: 1fr 1fr;
+  }
+  .actions {
+    gap: 9px;
+  }
+  .block {
+    padding-block: 90px;
+  }
+  .platforms {
+    gap: 13px;
+  }
+  .platforms > div {
+    padding: 20px;
+  }
+}
+@media (max-width: 880px) {
+  .studio,
+  .party,
+  .answers {
+    grid-template-columns: 1fr;
+    gap: 52px;
+  }
+  .studio {
+    max-width: 685px;
+    margin: 48px auto 0;
+  }
+  .party {
+    gap: 80px;
+    padding-bottom: 120px;
+  }
+  .answers h2 {
+    max-width: none;
+  }
+  .room {
+    width: 94%;
+    margin: auto;
+  }
+  .platforms a {
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 28px;
+  }
+  .brand img {
+    width: 32px;
+  }
+  .get {
+    padding: 10px 16px;
+  }
+  nav {
+    font-size: 14px;
+    gap: 18px;
+  }
+  .controls {
+    gap: 12px;
+  }
+  .time {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .keys,
+  .tools {
+    gap: 0;
+  }
+  .header {
+    min-height: 76px;
+  }
+  .intro p {
+    max-width: 19em;
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .hero {
+    min-height: max(780px, 100svh);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .menu {
+    display: grid;
+  }
+  nav {
+    display: none;
+    top: 100%;
+    left: 0;
+    right: 0;
+    transform: none;
+    gap: 0;
+    background: #141414f5;
+    backdrop-filter: blur(16px);
+    border: var(--line);
+    border-radius: 15px;
+    padding: 10px 18px;
+    box-shadow: 0 18px 80px #0009;
+  }
+  nav.open {
+    display: grid;
+  }
+  nav a {
+    padding: 13px 5px;
+  }
+  nav a:not(:last-child) {
+    border-bottom: var(--line);
+  }
+  .header {
+    min-height: 74px;
+  }
+  .headerActions {
+    margin-right: -7px;
+  }
+  .intro {
+    align-self: end;
+    padding: clamp(200px, 35vh, 375px) 0 35px;
+    width: 100%;
+  }
+  .scene {
+    bottom: auto;
+    height: 68%;
+    min-height: 490px;
+  }
+  .film img,
+  .film.split img {
+    object-position: 73% center;
+  }
+  .film.split.last img {
+    object-position: 71% bottom;
+  }
+  .shade {
+    background:
+      linear-gradient(0deg, #080706 0%, #080706c9 19%, transparent 54%),
+      linear-gradient(90deg, #0505055e, transparent 70%), linear-gradient(#0007, transparent 24%);
+  }
+  .intro h1 {
+    font-size: clamp(70px, 12vw, 116px);
+    margin-block: 17px 22px;
+  }
+  .intro p {
+    max-width: 26em;
+    line-height: 1.48;
+  }
+  .intro .actions {
+    margin-top: 24px;
+  }
+  .scenes {
+    justify-content: space-between;
+    margin: 0 3px 12px 0;
+  }
+  .caption {
+    text-align: left;
+  }
+  .deck {
+    padding-bottom: 22px;
+  }
+  .thumb {
+    width: 60px;
+    border-radius: 7px;
+  }
+  .thumb[aria-pressed='true']:before {
+    border-radius: 10px;
+  }
+  .platforms,
+  #downloadModal .platforms {
+    grid-template-columns: 1fr;
+  }
+  .platforms {
+    max-width: 450px;
+    margin: 45px auto 25px;
+  }
+  .platforms > div,
+  #downloadModal .platforms > div {
+    padding: 20px 23px 10px;
+  }
+  .platforms a {
+    font-size: 16px;
+  }
+  .platforms h3 {
+    padding-bottom: 18px;
+    font-size: 21px;
+  }
+  #downloadModal .platforms {
+    padding: 15px;
+    gap: 10px;
+    max-width: none;
+  }
+  .modalTop {
+    padding: 10px 15px 10px 20px;
+  }
+  .modalTop h3 {
+    font-size: 21px;
+  }
+  #preview iframe {
+    height: 78dvh;
+  }
+  footer {
+    gap: 15px 26px;
+  }
+  footer .brand {
+    width: 100%;
+  }
+  .hero.expanded .scene {
+    height: 100%;
+    min-height: 0;
+  }
+}
+@media (max-width: 540px) {
+  :root {
+    --edge: clamp(20px, 6vw, 30px);
+  }
+  .header {
+    min-height: 67px;
+  }
+  .get {
+    font-size: 12px;
+    padding: 9px 14px;
+    gap: 7px;
+  }
+  .get svg {
+    width: 15px;
+    height: 15px;
+  }
+  .headerActions {
+    gap: 4px;
+  }
+  .hero {
+    min-height: 100svh;
+  }
+  .intro {
+    padding-top: clamp(155px, 27svh, 290px);
+    padding-bottom: clamp(38px, 6svh, 70px);
+  }
+  .intro h1 {
+    font-size: clamp(62px, 18.8vw, 90px);
+    margin-block: 11px 17px;
+  }
+  .intro p {
+    font-size: 15px;
+    max-width: 24em;
+  }
+  .actions {
+    gap: 10px;
+  }
+  .intro .actions {
+    margin-top: 20px;
+  }
+  .intro .demo,
+  .splitButton {
+    height: 48px;
+    font-size: 14px;
+  }
+  .intro .demo {
+    padding: 0 15px;
+    gap: 7px;
+  }
+  .intro .demo svg {
+    width: 13px;
+  }
+  .splitButton button {
+    width: 38px;
+  }
+  .splitButton svg {
+    width: 16px;
+    margin-right: 2px;
+  }
+  .splitButton a {
+    padding: 0 14px 0 17px;
+    gap: 8px;
+  }
+  .scene {
+    height: 62%;
+    min-height: 0;
+  }
+  .film img {
+    object-position: 74% center;
+  }
+  .film.split img {
+    object-position: 71% center;
+  }
+  .film.last img {
+    object-position: 73% bottom;
+  }
+  .caption strong {
+    font-size: 15px;
+  }
+  .thumb {
+    width: clamp(44px, 14vw, 64px);
+  }
+  .frames {
+    gap: 9px;
+  }
+  .controls {
+    gap: 10px;
+    margin-inline: -7px;
+  }
+  .time {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .tools .icon {
+    width: 35px;
+  }
+  .tools svg,
+  #expand svg,
+  #toggle svg {
+    width: 21px;
+    height: 21px;
+  }
+  .keys .icon:not(#toggle) {
+    display: none;
+  }
+  .block {
+    padding-block: 70px;
+  }
+  .party {
+    padding-bottom: 95px;
+  }
+  h2 {
+    font-size: clamp(46px, 12.6vw, 65px);
+  }
+  .screen,
+  .room img {
+    border-radius: 11px;
+    padding: 3px;
+  }
+  .screen img {
+    border-radius: 9px;
+  }
+  .questions summary {
+    font-size: 18px;
+  }
+  .studio,
+  .answers {
+    gap: 42px;
+  }
+  .party p {
+    font-size: 16px;
+  }
+  .try {
+    padding: 12px 15px;
+    font-size: 13px;
+  }
+  footer {
+    font-size: 13px;
+  }
+}
+@media (max-width: 388px) {
+  .intro .demo,
+  .splitButton {
+    font-size: 12px;
+  }
+  .intro .demo {
+    padding: 0 12px;
+  }
+  .splitButton a {
+    padding: 0 11px;
+  }
+  .splitButton button {
+    width: 30px;
+  }
+  .actions {
+    gap: 7px;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 14/10) {
+  .hero {
+    min-height: 650px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  .scene {
+    height: 100%;
+    min-height: 0;
+  }
+  .intro h1 {
+    font-size: 78px;
+  }
+  .hero.expanded {
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .intro > *,
+  .header,
+  .deck {
+    animation: arrive 0.9s var(--ease) backwards;
+  }
+  .header {
+    animation-duration: 0.6s;
+  }
+  .intro h1 {
+    animation-delay: 0.055s;
+  }
+  .intro p {
+    animation-delay: 0.13s;
+  }
+  .intro .actions {
+    animation-delay: 0.19s;
+  }
+  .deck {
+    animation-delay: 0.3s;
+  }
+  .icon,
+  .demo,
+  .get,
+  .thumb,
+  .splitButton {
+    transition:
+      translate 0.32s var(--ease),
+      scale 0.28s var(--ease),
+      border-color 0.2s,
+      box-shadow 0.3s,
+      color 0.2s,
+      background-color 0.25s;
+  }
+  .demo:hover,
+  .get:hover,
+  .thumb:hover,
+  .splitButton:hover {
+    translate: 0 -3px;
+  }
+  .demo:active,
+  .get:active,
+  .icon:active,
+  .thumb:active,
+  .splitButton:active {
+    scale: 0.96;
+  }
+  .chapters a svg,
+  .github svg {
+    transition: translate 0.3s;
+  }
+  .github:hover svg {
+    translate: 2px -2px;
+  }
+  .chapters a:hover svg {
+    translate: 4px;
+  }
+  .screen {
+    transition: transform 0.65s var(--ease);
+  }
+  .screenWrap:hover .screen {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.02);
+  }
+  .room img {
+    transition: transform 0.5s var(--ease);
+  }
+  .room:hover img {
+    transform: rotateY(0) scale(1.025);
+  }
+  details[open] > *:not(summary) {
+    animation: arrive 0.45s var(--ease);
+  }
+  .caption.changed {
+    animation: arrive 0.42s var(--ease);
+  }
+  dialog[open] {
+    animation: zoom 0.36s var(--ease);
+  }
+  dialog[open]::backdrop {
+    animation: fade 0.3s ease;
+  }
+  @keyframes zoom {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes arrive {
+    from {
+      translate: 0 18px;
+      opacity: 0;
+    }
+  }
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .reveal {
+      animation: enter auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+    .satellite {
+      animation: orbit auto linear both;
+      animation-timeline: view();
+    }
+    @keyframes enter {
+      from {
+        opacity: 0;
+        translate: 0 40px;
+      }
+    }
+    @keyframes orbit {
+      from {
+        transform: rotate(-42deg) scale(0.82);
+      }
+      to {
+        transform: rotate(22deg) scale(1.1);
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film {
+    transition: none;
+  }
+  .room img,
+  .screen {
+    transform: none;
+  }
+}

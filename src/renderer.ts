@@ -1,3 +1,5 @@
+import { adapter } from './models'
+import { cpuModels } from './cpu-models'
 // Two source frames are kept at decode resolution. Only the output surface is upscaled.
 export type Source = HTMLVideoElement | HTMLCanvasElement
 export type FrameSize = { width: number; height: number }
@@ -39,6 +41,14 @@ uniform vec2 size;
 uniform float blend;
 uniform float sharpness;
 uniform int kernel;
+uniform bool spatial;
+uniform bool temporal;
+uniform highp sampler2D scales;
+uniform highp sampler2D phases;
+float predict(sampler2D weights,vec2 features){
+ return texelFetch(weights,ivec2(clamp(features,0.,1.)*127.+.5),0).r;
+}
+float luma(vec3 c){return dot(c,vec3(.25,.5,.25));}
 
 // Catmull-Rom with the middle two weights combined by bilinear sampling.
 vec3 cubic(sampler2D img){
@@ -59,6 +69,13 @@ vec3 cubic(sampler2D img){
 vec3 sampleFrame(sampler2D img){
  if(kernel==1)return cubic(img);
  vec3 c=texture(img,uv).rgb;
+ if(spatial){
+  vec2 dx=vec2(1./size.x,0.),dy=vec2(0.,1./size.y);
+  float a=luma(texture(img,uv-dx).rgb),b=luma(texture(img,uv+dx).rgb);
+  float d=luma(texture(img,uv-dy).rgb),e=luma(texture(img,uv+dy).rgb);
+  float value=predict(scales,vec2(.5+luma(c)-.25*(a+b+d+e),max(abs(a-b),abs(d-e))));
+  return clamp(c+.5*(value-.5),0.,1.);
+ }
  if(kernel==2){
   vec2 dx=vec2(1./size.x,0.), dy=vec2(0.,1./size.y);
   vec3 avg=.25*(texture(img,uv-dx).rgb+texture(img,uv+dx).rgb+texture(img,uv-dy).rgb+texture(img,uv+dy).rgb);
@@ -70,12 +87,23 @@ void main(){
  vec3 rgb;
  if(blend<=0.) rgb=sampleFrame(previousFrame);
  else if(blend>=1.) rgb=sampleFrame(currentFrame);
- else rgb=mix(sampleFrame(previousFrame),sampleFrame(currentFrame),blend);
+ else {
+  vec3 a=sampleFrame(previousFrame), b=sampleFrame(currentFrame);
+  float t=temporal?predict(phases,vec2(blend,abs(luma(a)-luma(b)))):blend;
+  rgb=mix(a,b,t);
+ }
  color=vec4(rgb,1.);
 }`
 
-export function shaderRenderer(canvas: HTMLCanvasElement, input: FrameSize, preset: string): Renderer {
+export function shaderRenderer(
+  canvas: HTMLCanvasElement,
+  input: FrameSize,
+  preset: string,
+  temporal?: Uint8Array,
+  spatial?: Uint8Array,
+): Renderer {
   const gl = canvas.getContext('webgl2', {
+    powerPreference: 'high-performance',
     alpha: false,
     antialias: false,
     depth: false,
@@ -105,6 +133,7 @@ export function shaderRenderer(canvas: HTMLCanvasElement, input: FrameSize, pres
   const uniform = (name: string) => gl.getUniformLocation(program, name)
   gl.uniform2f(uniform('size'), input.width, input.height)
   gl.uniform1i(uniform('kernel'), presets.indexOf(preset))
+  const device = adapter(gl)
   const sharpness = uniform('sharpness')
   const mix = uniform('blend'),
     prev = uniform('previousFrame'),
@@ -121,9 +150,24 @@ export function shaderRenderer(canvas: HTMLCanvasElement, input: FrameSize, pres
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, input.width, input.height)
     return tex
   })
+  const bindModel = (data: Uint8Array | undefined, slot: number, flag: string, sampler: string) => {
+    gl.uniform1i(uniform(flag), data ? 1 : 0)
+    if (!data) return
+    const tex = gl.createTexture()
+    textures.push(tex)
+    gl.activeTexture(gl.TEXTURE0 + slot)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, data)
+    gl.uniform1i(uniform(sampler), slot)
+  }
+  bindModel(temporal, 2, 'temporal', 'phases')
+  bindModel(spatial, 3, 'spatial', 'scales')
+  if (gl.getError() !== gl.NO_ERROR) throw Error('Failed to allocate frame textures')
   let index = 0
   return {
-    path: 'WebGL 2',
+    path: (device.software ? 'CPU' : device.unknown ? 'Device unknown' : 'GPU') + ' · WebGL 2',
     upload(source) {
       index = 1 - index
       gl.activeTexture(gl.TEXTURE0 + index)
@@ -145,7 +189,14 @@ export function shaderRenderer(canvas: HTMLCanvasElement, input: FrameSize, pres
 }
 
 // Canvas also works for cross-origin videos when the browser disallows reading their pixels.
-export function canvasRenderer(canvas: HTMLCanvasElement, input: FrameSize, preset: string): Renderer {
+export function canvasRenderer(
+  canvas: HTMLCanvasElement,
+  input: FrameSize,
+  preset: string,
+  temporal?: Uint8Array,
+  spatial?: Uint8Array,
+): Renderer {
+  if (temporal || spatial) return cpuModels(canvas, input, preset, temporal, spatial)
   const ctx = canvas.getContext('2d', { alpha: false })!
   const frames = [0, 1].map(() => {
     const frame = document.createElement('canvas')
@@ -155,7 +206,7 @@ export function canvasRenderer(canvas: HTMLCanvasElement, input: FrameSize, pres
   ctx.imageSmoothingEnabled = preset !== 'Pixel art'
   ctx.imageSmoothingQuality = preset === 'Bilinear' ? 'low' : 'high'
   return {
-    path: 'Canvas 2D',
+    path: 'CPU fallback · Canvas 2D',
     upload(source) {
       frames.reverse()
       frames[1].drawImage(source, 0, 0, input.width, input.height)

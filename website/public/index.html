@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090909" />
+    <meta
+      name="description"
+      content="Xen is a free desktop video player with live upscaling, frame blending, precise subtitle sync and encrypted watch parties for Windows, macOS and Linux."
+    />
+    <meta property="og:title" content="Xen — Cinema, unbound." />
+    <meta
+      property="og:description"
+      content="A free desktop video player for Windows, macOS and Linux. Try Xen in your browser."
+    />
+    <meta property="og:image" content="/art/orbit.webp" />
+    <title>Xen — Desktop Video Player</title>
+    <link rel="icon" href="/xen.svg" />
+    <link rel="preload" href="/type/italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/type/sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/layout.css" />
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="down" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v2q0 3 3 3h10q3 0 3-3v-2" />
+      </symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path class="solid" d="M5 4q0-2.5 2.3-1.3l13 8q2 1.3 0 2.6l-13 8Q5 22.5 5 20Z" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <rect class="solid" x="5" y="3" width="5" height="18" rx="1" />
+        <rect class="solid" x="14" y="3" width="5" height="18" rx="1" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24">
+        <path class="solid" d="M4 5q0-2 2-1l10.5 7q1.5 1 0 2L6 20q-2 1-2-1z" />
+        <path stroke-width="2.6" d="M19 5v14" />
+      </symbol>
+      <symbol id="silent" viewBox="0 0 24 24">
+        <path d="M3 8h4l5-4v16l-5-4H3zM17 10l5 5m0-5-5 5" />
+      </symbol>
+      <symbol id="sound" viewBox="0 0 24 24">
+        <path d="M3 8h4l5-4v16l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14" />
+      </symbol>
+      <symbol id="full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" /></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24">
+        <path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m16 0h-5v5" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18" /></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+    </svg>
+    <a class="skip" href="#features">Skip the cinematic intro</a>
+    <main>
+      <section class="hero" id="home" aria-label="Xen video player">
+        <div class="scene" aria-hidden="true">
+          <div class="film is-live">
+            <img src="/art/orbit.webp" width="1672" height="940" fetchpriority="high" alt="" />
+          </div>
+          <div class="film split">
+            <img src="/art/visions.webp" width="1182" height="1330" fetchpriority="low" alt="" />
+          </div>
+          <div class="film split last">
+            <img src="/art/visions.webp" width="1182" height="1330" fetchpriority="low" alt="" />
+          </div>
+          <canvas id="atmosphere"></canvas>
+          <div class="shade"></div>
+        </div>
+        <header class="header">
+          <a class="brand" href="#home"><img src="/xen.svg" width="39" height="35" alt="" />Xen</a>
+          <nav id="nav" aria-label="Primary">
+            <a href="#features">Features</a><a href="#party">Watch party</a><a href="#faq">FAQ</a>
+            <a class="github" href="https://github.com/jeelnadaa/xen"
+              >GitHub <svg><use href="#external" /></svg
+            ></a>
+          </nav>
+          <div class="headerActions">
+            <a class="get" href="#downloads"
+              ><svg><use href="#down" /></svg>Download</a
+            >
+            <button
+              class="icon menu"
+              aria-label="Open navigation"
+              aria-expanded="false"
+              aria-controls="nav"
+            >
+              <svg><use href="#menu" /></svg>
+            </button>
+          </div>
+        </header>
+        <div class="intro">
+          <h1>
+            <span>Cinema,</span> <em>unbound<span>.</span></em>
+          </h1>
+          <p>A free video player with real-time upscaling, smoother motion, and synced watch parties.</p>
+          <div class="actions">
+            <div class="splitButton">
+              <a id="primary" href="#downloads"><i class="os windows"></i><span>Download Xen</span></a>
+              <button
+                aria-label="Choose another platform"
+                title="Choose another platform"
+                aria-haspopup="dialog"
+                data-downloads
+              >
+                <svg><use href="#chevron" /></svg>
+              </button>
+            </div>
+            <button class="demo" data-demo>
+              <svg><use href="#play" /></svg> Try in browser
+            </button>
+          </div>
+        </div>
+        <div class="deck" role="group" aria-label="Cinematic scenes">
+          <div class="scenes">
+            <div class="caption"><strong id="title">Orbital Drift</strong></div>
+            <div class="frames" aria-label="Select a scene" role="group">
+              <button class="thumb" aria-label="Orbital Drift" aria-pressed="true"><span></span></button>
+              <button class="thumb" aria-label="Neon Rain" aria-pressed="false"><span></span></button>
+              <button class="thumb" aria-label="The Last Peak" aria-pressed="false">
+                <span></span>
+              </button>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="keys">
+              <button id="prev" class="icon" aria-label="Previous scene">
+                <svg><use href="#next" /></svg>
+              </button>
+              <button id="toggle" class="icon" aria-label="Pause scene">
+                <svg><use href="#pause" /></svg>
+              </button>
+              <button id="nextScene" class="icon" aria-label="Next scene">
+                <svg><use href="#next" /></svg>
+              </button>
+            </div>
+            <div class="time"><span id="elapsed">00:08</span><span class="slash">/</span>00:36</div>
+            <div class="wave">
+              <canvas aria-hidden="true"></canvas
+              ><input
+                type="range"
+                min="0"
+                max="36"
+                step="0.1"
+                value="8"
+                aria-label="Seek through scene"
+              /><output hidden></output>
+            </div>
+            <div class="tools">
+              <button class="icon" id="mute" aria-label="Enable soundtrack">
+                <svg><use href="#silent" /></svg>
+              </button>
+              <button class="icon" id="expand" aria-label="Fullscreen scene">
+                <svg><use href="#full" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="features block" id="features">
+        <div class="lead reveal">
+          <h2>
+            Make every frame <em>yours<span>.</span></em>
+          </h2>
+        </div>
+        <div class="studio reveal">
+          <div class="screenWrap">
+            <button class="screen" data-demo aria-label="Try the Xen player in your browser">
+              <img
+                loading="lazy"
+                src="/art/library.webp"
+                width="1440"
+                height="900"
+                alt="Xen library showing recent films and playback progress"
+              />
+              <span class="shine"></span>
+              <span class="try"
+                ><svg><use href="#play" /></svg> Open interactive demo</span
+              >
+            </button>
+          </div>
+          <div class="chapters">
+            <details name="features" open>
+              <summary>Pick up where you left off</summary>
+              <p>
+                Open an episode and Xen finds the rest of the folder. Save your own playlists, pick a
+                starting track, and switch autoplay on or off as you watch.
+              </p>
+              <a href="/demo/" data-demo
+                >Explore the library <svg><use href="#right" /></svg
+              ></a>
+            </details>
+            <details name="features">
+              <summary>Live picture controls</summary>
+              <p>
+                Choose a model for smoother motion or sharper detail. Press <kbd>E</kbd> to switch models
+                as you watch or <kbd>V</kbd> to compare with the original.
+              </p>
+              <a href="/demo/" data-demo="Enhance"
+                >Try enhancements <svg><use href="#right" /></svg
+              ></a>
+            </details>
+            <details name="features">
+              <summary>Subtitles on cue</summary>
+              <p>
+                Mark a spoken line and its caption, then apply the offset. Add a second pair of marks to
+                correct drifting subtitles and export the result as SRT.
+              </p>
+              <a href="/demo/" data-demo="Subtitles"
+                >Explore subtitles <svg><use href="#right" /></svg
+              ></a>
+            </details>
+            <details name="features">
+              <summary>Keys that fit your hands</summary>
+              <p>
+                Rebind playback, audio and subtitle shortcuts. Search commands, spot conflicting keys,
+                and take your keymap with you.
+              </p>
+              <a href="/demo/" data-demo="Controls"
+                >Explore shortcuts <svg><use href="#right" /></svg
+              ></a>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section class="party block" id="party">
+        <div class="partyText reveal">
+          <h2>
+            One film.<br /><em>Two sofas<span>.</span></em>
+          </h2>
+          <p>
+            Host an encrypted watch party over your local network or VPN. Stream from one device or sync
+            your own copies, chat, and react together.
+          </p>
+          <button class="demo" data-demo="Party">
+            <svg><use href="#play" /></svg> Preview a party
+          </button>
+        </div>
+        <div class="room reveal">
+          <div class="satellite" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img
+            src="/art/party.webp"
+            width="1280"
+            height="800"
+            alt="A watch party in Xen with chat beside the movie"
+            loading="lazy"
+          />
+        </div>
+      </section>
+      <section class="answers block" id="faq">
+        <div class="reveal">
+          <h2>
+            Good to<br /><em>know<span>.</span></em>
+          </h2>
+        </div>
+        <div class="questions reveal">
+          <details>
+            <summary>Is Xen free to use?</summary>
+            <p>
+              Yes. Download Xen and play your own media without an account. The
+              <a href="https://github.com/jeelnadaa/xen">source code</a> is available on GitHub.
+            </p>
+          </details>
+          <details>
+            <summary>What can I play?</summary>
+            <p>
+              Xen plays local video and audio files, direct HTTP and HTTPS links, HLS streams, and
+              supported public sites through yt-dlp. For incompatible local files it can prepare a
+              temporary copy with FFmpeg. It can’t play DRM-protected services.
+            </p>
+          </details>
+          <details>
+            <summary>Do I need a dedicated graphics card?</summary>
+            <p>
+              No. Xen first tries GPU acceleration, then falls back to software when needed. High
+              resolutions and frame blending can be more demanding on slower hardware.
+            </p>
+          </details>
+          <details>
+            <summary>How private are watch parties?</summary>
+            <p>
+              Guests connect directly to the host over an encrypted connection. Anyone with the invite
+              and network access can join. Guests can see the host’s address and can save streamed
+              content. Only share media you have permission to distribute.
+            </p>
+          </details>
+          <details>
+            <summary>How do updates work?</summary>
+            <p>
+              Xen checks GitHub for new releases daily. You can change this under Settings → General.
+              Signed updates are available on Windows, macOS and Linux AppImage. Use your package manager
+              for DEB and RPM installations.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="download block" id="downloads">
+        <div class="lead reveal">
+          <h2>
+            Ready to <em>play<span>?</span></em>
+          </h2>
+        </div>
+        <div id="platforms" class="platforms">
+          <div>
+            <h3><i class="os windows"></i>Windows</h3>
+            <a data-file="windows-x64-setup.exe">Installer · x64</a
+            ><a data-file="windows-x64.zip">Portable ZIP</a>
+          </div>
+          <div>
+            <h3><i class="os apple"></i>macOS</h3>
+            <a data-file="macos-arm64.dmg">Apple Silicon · DMG</a
+            ><a data-file="macos-x64.dmg">Intel · DMG</a>
+          </div>
+          <div>
+            <h3><i class="os linux"></i>Linux</h3>
+            <a data-file="linux-x64.AppImage">AppImage · x64</a
+            ><a data-file="linux-x64.deb">Debian · DEB</a><a data-file="linux-x64.rpm">Fedora · RPM</a>
+          </div>
+        </div>
+        <p class="fine">
+          Windows and macOS may show a security prompt. Xen is independently signed for updates and isn’t
+          notarized by Apple.
+          <a href="https://github.com/jeelnadaa/xen/releases/latest"
+            >Release notes &amp; checksums <svg><use href="#external" /></svg
+          ></a>
+        </p>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="#home"><img src="/xen.svg" width="34" height="32" alt="" />Xen</a
+      ><a href="https://github.com/jeelnadaa/xen"><i class="os githubMark"></i>GitHub</a
+      ><a href="https://github.com/jeelnadaa/xen/issues">Report an issue</a
+      ><a href="#home">Back to top ↑</a>
+    </footer>
+    <dialog id="downloadModal" aria-label="Download Xen">
+      <div class="modalTop">
+        <h3>Download Xen</h3>
+        <button class="icon" aria-label="Close downloads">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+    </dialog>
+    <dialog id="preview" aria-label="Xen browser demo">
+      <div class="modalTop">
+        <span>Interactive demo</span
+        ><button class="icon" aria-label="Close demo">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>

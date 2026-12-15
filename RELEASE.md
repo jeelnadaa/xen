@@ -1,4 +1,4 @@
-Xen desktop player with live scaling and frame blending, subtitle timing, keyboard customization, direct links and encrypted watch parties.
+Xen now discovers nearby playlists, supports named playlists, and keeps autoplay in sync between the player and Settings. Open Settings → Models to download optional frame blending and detail recovery models. Switch models in Enhance while playing and check the renderer and measured frame rates there.
 
 - Windows x64 users can install with the setup EXE. A ZIP is also available.
 - On macOS, use the arm64 DMG for Apple Silicon or the x64 DMG for Intel. Drag Xen into Applications.

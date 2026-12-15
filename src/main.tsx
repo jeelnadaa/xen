@@ -1,4 +1,5 @@
-import { desktop, win, nativeFiles, pickMedia, watchFiles, link, transport } from './desktop'
+import { desktop, win, nativeFiles, pickMedia, watchFiles, link, transport, discover } from './desktop'
+import { PlaylistBar, usePlaylists } from './playlists'
 import { Updates } from './updates'
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -57,7 +58,9 @@ import './style.css'
 
 function App() {
   const [history, setHistory] = useState(() => read<Media[]>('history', desktop ? [] : demo))
-  const [queue, setQueue] = useState<Media[]>(() => read('queue', desktop ? [] : demo.slice(0, 4)))
+  const store = usePlaylists(toast)
+  const { queue, setQueue, playQueue, updateEntries } = store
+  const [temporary, setTemporary] = useState<Media[]>([])
   const [shared, setShared] = useState<Media[]>([])
   const [prefs, setPrefs] = useState<Prefs>(() => ({ ...defaults, ...read('prefs', {}) }))
   const [page, go] = useState('Library'),
@@ -90,12 +93,6 @@ function App() {
   useEffect(() => {
     if (!save('history', history.map(persistable))) toast('Storage full. History changes are temporary.')
   }, [history])
-  useEffect(() => {
-    save(
-      'queue',
-      queue.map((m) => ({ ...persistable(m), poster: undefined })),
-    )
-  }, [queue])
   useEffect(() => {
     save('prefs', prefs)
   }, [prefs])
@@ -135,7 +132,7 @@ function App() {
   function updateMedia(m: Media) {
     if (privateMode || m.guest || transport.guest) return
     setHistory((h) => [m, ...h.filter((x) => x.id !== m.id)])
-    setQueue((q) => q.map((x) => (x.id === m.id ? m : x)))
+    updateEntries([m])
   }
   const opening = useRef(0)
   async function start(m: Media, restart = false) {
@@ -168,6 +165,7 @@ function App() {
         return
       }
     }
+    if (!desktop && m.url) m = { ...m, src: m.url }
     if (!available(m)) {
       toast('Select ' + m.title + ' to reconnect this file.')
       file()
@@ -199,13 +197,43 @@ function App() {
     }))
     const incoming = new Map(added.map((x) => [x.id, x]))
     const unique = Array.from(incoming.values())
-    setHistory((h) => (privateMode ? h : h.map((x) => incoming.get(x.id) || x)))
+    if (!privateMode) {
+      setHistory((h) => h.map((x) => incoming.get(x.id) || x))
+      updateEntries(unique)
+    }
     if (playlist && !privateMode && !active && unique.length && !context) {
-      setQueue((q) => [...q.filter((m) => !incoming.has(m.id)), ...unique])
+      setQueue((q) => [...q, ...unique.filter((x) => !q.some((m) => m.id === x.id))])
       toast('Added to playlist')
     } else {
-      if (!privateMode) setQueue(unique)
-      start(unique[0])
+      const replace = privateMode ? setTemporary : playQueue
+      replace(unique)
+      const first = unique[0]
+      void start(first)
+      const ticket = opening.current
+      if (
+        desktop &&
+        first.path &&
+        unique.length === 1 &&
+        prefs['Find playlist automatically'] &&
+        !party
+      ) {
+        discover(first.id)
+          .then((batch) => {
+            if (ticket !== opening.current || !batch.some((m) => m.id === first.id)) return
+            const distinct = Array.from(new Map(batch.map((m) => [m.id, m])).values())
+            if (distinct.length < 2) return
+            replace(distinct.map((m) => (m.id === first.id ? first : m)))
+            toast(
+              'Found ' +
+                distinct.length +
+                ' tracks · Playing ' +
+                (distinct.findIndex((m) => m.id === first.id) + 1),
+            )
+          })
+          .catch(() => {
+            if (ticket === opening.current) toast('Could not read the folder. Playing this file only.')
+          })
+      }
     }
   }
   function stream(value: string) {
@@ -213,16 +241,18 @@ function App() {
       const u = new URL(value.trim())
       if (!['http:', 'https:'].includes(u.protocol)) throw Error()
       const old = history.find((m) => m.url === u.href)
-      start(
-        old || {
-          id: u.href,
-          title: u.pathname.split('/').pop() || u.hostname,
-          url: u.href,
-          detail: u.hostname,
-          duration: 0,
-          pos: 0,
-        },
-      )
+      const entry = old || {
+        id: u.href,
+        title: u.pathname.split('/').pop() || u.hostname,
+        url: u.href,
+        detail: u.hostname,
+        duration: 0,
+        pos: 0,
+      }
+      if (playlist && !active && !privateMode) {
+        addMedia([entry])
+        close()
+      } else start(entry)
     } catch {
       show('Open URL')
       setUrl(value)
@@ -240,6 +270,7 @@ function App() {
   const file = () => (desktop ? choose(false) : files.current?.click()),
     dir = () => (desktop ? choose(true) : folder.current?.click())
   const navigate = (name: string) => {
+    opening.current++
     close()
     if (active) {
       play(undefined)
@@ -508,7 +539,9 @@ function App() {
                       : query
                         ? 'Results'
                         : playlist
-                          ? 'Up next'
+                          ? items.length === 1
+                            ? '1 track'
+                            : items.length + ' tracks'
                           : 'Watch history'}
                   </h2>
                   {home ? (
@@ -559,6 +592,15 @@ function App() {
                     </>
                   )}
                 </div>
+                {playlist && (
+                  <PlaylistBar
+                    store={store}
+                    play={() => start(items[0], true)}
+                    clear={() => search('')}
+                    auto={prefs['Auto-play next']}
+                    toggle={(on) => setPrefs({ ...prefs, 'Auto-play next': on })}
+                  />
+                )}
                 <div className={playlist || (!home && list) ? 'listing' : 'grid'}>
                   {shown.map((m, i) => (
                     <article
@@ -644,15 +686,19 @@ function App() {
               ? shared.some((x) => x.id === active.id)
                 ? shared
                 : [active, ...shared]
-              : items.some((x) => x.id === active.id)
-                ? items
-                : [active]
+              : privateMode && temporary.some((x) => x.id === active.id)
+                ? temporary
+                : items.some((x) => x.id === active.id)
+                  ? items
+                  : [active]
           }
           prefs={prefs}
           setPrefs={setPrefs}
           start={start}
           saveProgress={updateMedia}
           back={() => {
+            opening.current++
+            setTemporary([])
             play(undefined)
             if (win) win.setFullscreen(false)
             else if (document.fullscreenElement) document.exitFullscreen()

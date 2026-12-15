@@ -12,3 +12,5 @@ src-tauri/icons/ios/
 *.sig
 release-assets/
 *.log
+.wrangler/
+website/public/demo/

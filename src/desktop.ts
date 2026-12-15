@@ -10,6 +10,10 @@ const sort = (media: Media[]) =>
   media.sort((a, b) => a.file!.localeCompare(b.file!, undefined, { numeric: true }))
 export const pickMedia = (folder = false) => invoke<Media[]>('pick', { folder }).then(sort)
 export const nativeFiles = (paths: string[]) => invoke<Media[]>('local', { paths }).then(sort)
+export const discover = (id: string) =>
+  invoke<[Media[], boolean]>('discover', { id }).then(([files, ordered]) =>
+    ordered ? files : sort(files),
+  )
 export function watchFiles(add: (files: Media[]) => void, fail: (s: string) => void) {
   if (!desktop) return
   const open = (paths: string[]) => {

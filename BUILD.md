@@ -1,5 +1,11 @@
 # Build and release Xen
 
+## Optional enhancement models
+
+Run `node scripts/train-models.mjs` to reproduce the four small lookup tables and the matching SHA-256 manifest. Check in new files under `website/public/models` alongside `src/model-hashes.ts`. Keep older tables available for clients using earlier manifests. The desktop app downloads its pinned files from the public main branch of this repository. The hosted demo uses same-origin assets. The browser tests serve the exact local tables in place of the remote URL and inject a damaged response to test rejection.
+
+See [website deployment](website/README.md) for the Cloudflare configuration.
+
 Use a native runner or machine for each target. The repository includes npm and Cargo lockfiles. CI uses Node 22, Python 3.12, curl and stable Rust. See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for the system toolchain.
 
 ## System packages

@@ -1,3 +1,23 @@
+.modelManager p {
+  overflow-wrap: anywhere;
+}
+.modelManager strong {
+  color: var(--accent);
+}
+.modelManager .setting {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.modelManager .setting span {
+  flex: 1 1 160px;
+}
+.modelManager h3 {
+  font-size: 15px;
+  margin-top: 22px;
+}
+.renderReadout .row small {
+  text-align: right;
+}
 .enhance .renderReadout {
   padding: 13px 15px;
   margin: 12px 0 2px;

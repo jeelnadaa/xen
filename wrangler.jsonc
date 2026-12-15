@@ -1,0 +1,7 @@
+{
+  "name": "xen",
+  "compatibility_date": "2026-12-01",
+  "main": "website/worker.js",
+  "build": { "command": "node website/prepare.mjs", "watch_dir": "website/prepare.mjs" },
+  "assets": { "directory": "./website/public" },
+}

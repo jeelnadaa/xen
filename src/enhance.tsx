@@ -1,6 +1,7 @@
 import { Blend, Expand, ScanEye } from 'lucide-react'
 import { Select, Choice, Toggle } from './ui'
 import { presets } from './renderer'
+import { catalog, useModels, recommendation, type Kind } from './models'
 import type { Metrics } from './live'
 import type { Prefs } from './settings'
 import './enhance.css'
@@ -24,6 +25,10 @@ export function Enhancements({
   const fg = p['Frame generation'],
     up = p.Upscaling
   const metrics = live?.metrics
+  const installed = useModels()
+  const hardware = recommendation()
+  const extras = (kind: Kind) =>
+    catalog.filter((m) => m.kind === kind && installed[m.name]).map((m) => m.name)
   const change = (k: keyof Prefs) => (value: string | boolean | number) => set({ ...p, [k]: value })
   const mode = p['Frame mode'] === 'Fixed'
   const status = live?.audio
@@ -84,6 +89,21 @@ export function Enhancements({
           </div>
           {(fg || section) && (
             <div className="options">
+              <div className="row">
+                <span>Frame model</span>
+                <Select
+                  label="Frame model"
+                  value={p['Frame model']}
+                  options={['Blend', 'Smoothstep', ...extras('Frame model')]}
+                  change={change('Frame model')}
+                />
+              </div>
+              <small>
+                Suggested · {hardware.frame}
+                {!installed[hardware.frame] && hardware.frame === 'Cinema'
+                  ? ' in Settings → Models'
+                  : ''}
+              </small>
               <Choice
                 value={p['Frame mode']}
                 options={['Adaptive', 'Fixed']}
@@ -122,14 +142,20 @@ export function Enhancements({
           {(up || section) && (
             <div className="options">
               <div className="row">
-                <span>Scale preset</span>
+                <span>Upscale model</span>
                 <Select
                   label="Scale preset"
-                  options={presets}
+                  options={[...presets, ...extras('Scale preset')]}
                   value={p['Scale preset']}
                   change={change('Scale preset')}
                 />
               </div>
+              <small>
+                Suggested · {hardware.scale}
+                {!installed[hardware.scale] && hardware.scale === 'Detail'
+                  ? ' in Settings → Models'
+                  : ''}
+              </small>
               <div className="row">
                 <span>Output size</span>
                 <Select
@@ -139,7 +165,7 @@ export function Enhancements({
                   change={change('Output size')}
                 />
               </div>
-              {p['Scale preset'] === 'Sharp' && metrics?.path !== 'Canvas 2D' && (
+              {p['Scale preset'] === 'Sharp' && !metrics?.path.includes('Canvas 2D') && (
                 <label className="row">
                   <span>Sharpness</span>
                   <input

@@ -38,7 +38,7 @@ import {
   Expand,
 } from 'lucide-react'
 import { type Media, clock, download, read, save, parseCues, parseTime } from './data'
-import { Art, Icon, Item, Bars, Select } from './ui'
+import { Art, Icon, Item, Bars, Select, Toggle } from './ui'
 import { type Prefs } from './settings'
 import './player.css'
 import { Sync, Delay, useSync } from './sync'
@@ -476,11 +476,12 @@ export function Player({
     }
     setPlaying(false)
     remember()
+    if (transport.guest || !prefs['Auto-play next']) return
     if (prefs['Repeat playlist'] && !queue[index + 1] && queue.length) {
       start(queue[0], true)
       return
     }
-    if (prefs['Auto-play next'] && queue[index + 1]) next(1)
+    if (queue[index + 1]) start(queue[index + 1], true)
   }
   useEffect(() => {
     partySeek.current = seek
@@ -540,11 +541,9 @@ export function Player({
       v.playbackRate = speed
     }
   }, [volume, muted, speed, sound.delay])
-  useEffect(() => {
-    fit(prefs['Aspect ratio'])
-    caption(prefs['Show captions'])
-    repeat(prefs['Loop file'])
-  }, [prefs['Aspect ratio'], prefs['Show captions'], prefs['Loop file']])
+  useEffect(() => fit(prefs['Aspect ratio']), [prefs['Aspect ratio']])
+  useEffect(() => caption(prefs['Show captions']), [prefs['Show captions']])
+  useEffect(() => repeat(prefs['Loop file']), [prefs['Loop file']])
   useEffect(() => {
     const release = () => hold(false)
     window.addEventListener('pointerup', release)
@@ -1146,7 +1145,7 @@ export function Player({
               <Item
                 icon={Blend}
                 text="Frame generation"
-                hint={prefs['Frame generation'] ? 'Blend' : 'Off'}
+                hint={prefs['Frame generation'] ? prefs['Frame model'] : 'Off'}
                 action={() => panel('Enhance')}
               />
               <Item
@@ -1190,7 +1189,12 @@ export function Player({
                 }}
                 hint={keys['A–B loop']}
               />
-              <Item icon={Repeat} text="Loop video" active={loop} action={() => repeat(!loop)} />
+              <Item
+                icon={Repeat}
+                text="Loop video"
+                active={loop}
+                action={() => setPrefs({ ...prefs, 'Loop file': !loop })}
+              />
               <Item
                 icon={Timer}
                 text="Sleep timer"
@@ -1263,6 +1267,38 @@ export function Player({
                 }}
               />
             ))}
+          {menu === 'Playlist' && !transport.guest && (
+            <>
+              <div className="row setting">
+                <span>Auto-play next</span>
+                <Toggle
+                  label="Auto-play next"
+                  on={prefs['Auto-play next']}
+                  change={(v) => setPrefs({ ...prefs, 'Auto-play next': v })}
+                />
+              </div>
+              <div className="row setting">
+                <span>Repeat playlist</span>
+                <Toggle
+                  label="Repeat playlist"
+                  on={prefs['Repeat playlist']}
+                  change={(v) => setPrefs({ ...prefs, 'Repeat playlist': v })}
+                />
+              </div>
+              <small>
+                {index + 1} of {queue.length} ·{' '}
+                {loop
+                  ? 'Looping this file'
+                  : !prefs['Auto-play next']
+                    ? 'Stops after this file'
+                    : queue[index + 1]
+                      ? 'Next · ' + queue[index + 1].title
+                      : prefs['Repeat playlist']
+                        ? 'Returns to first track'
+                        : 'Last track'}
+              </small>
+            </>
+          )}
           {menu === 'Playlist' &&
             queue.map((x, i) => (
               <button

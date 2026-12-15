@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Xen",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "identifier": "com.jeelnadaa.xen",
   "build": {
     "frontendDist": "../dist",
@@ -27,8 +27,17 @@
   },
   "bundle": {
     "active": true,
-    "resources": ["resources/*"],
-    "targets": ["nsis", "dmg", "app", "deb", "rpm", "appimage"],
+    "resources": [
+      "resources/*"
+    ],
+    "targets": [
+      "nsis",
+      "dmg",
+      "app",
+      "deb",
+      "rpm",
+      "appimage"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -57,7 +66,18 @@
     },
     "fileAssociations": [
       {
-        "ext": ["mp4", "mkv", "webm", "mov", "avi", "m4v", "mp3", "flac", "ogg", "wav"],
+        "ext": [
+          "mp4",
+          "mkv",
+          "webm",
+          "mov",
+          "avi",
+          "m4v",
+          "mp3",
+          "flac",
+          "ogg",
+          "wav"
+        ],
         "name": "Media",
         "role": "Viewer"
       }
@@ -67,7 +87,9 @@
     "updater": {
       "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc0ODA1MzI2MkVFRUFCNTQKUldSVXErNHVKbE9BZEF6RGF4dy9zS1dzQ1UxUU96eCtyQWdsL2YyQnlmblUyeDlYYjFWcDJHQUsK",
-      "endpoints": ["https://github.com/jeelnadaa/xen/releases/latest/download/latest.json"],
+      "endpoints": [
+        "https://github.com/jeelnadaa/xen/releases/latest/download/latest.json"
+      ],
       "windows": {
         "installMode": "passive"
       }

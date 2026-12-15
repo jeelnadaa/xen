@@ -67,6 +67,7 @@ fn main() {
             system_install,
             media::pick,
             media::local,
+            media::discover,
             media::resolve,
             media::convert,
             media::export_media,

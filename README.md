@@ -45,4 +45,12 @@ Xen checks GitHub Releases daily by default. Change this or check manually in Se
 
 History and preferences are per-user WebView storage. History can contain full paths, media thumbnails and complete URLs. Incognito suppresses new playback history. The standalone [Xen.html](Xen.html) is a browser preview with sample artwork and simulated parties. Use the desktop installer for native features.
 
-[The specification](SPEC.md) covers more than the current release. Frame generation uses adjacent-frame blending. Large conversion jobs require temporary disk space. Optical flow, AI models, HDR controls, casting, disc and tuner support, broadcast, and several other specialist presets remain future work.
+## Playlists and picture models
+
+Open one desktop file to find a matching M3U or M3U8 list in its directory. Xen reads sibling filenames only and skips HLS manifests. Otherwise it sorts nearby videos or audio tracks naturally and starts on the selected file. Discovery is limited to a window of 500 files. Disable it under Settings → Playback. The standalone browser demo can only access explicitly selected files.
+
+Use Playlist to save a copy of Up next or build a named playlist from files, folders and links. Drag tracks to reorder them, select any starting track, or play from the beginning. The Auto-play next switch in the playlist, the live queue (L), and Settings → Playback shares one preference. Loop file takes priority over advancing. Repeat playlist wraps only when autoplay is on.
+
+Use Settings → Models to download and remove small, SHA-256 verified models. Cinema and Action learn when to reduce adjacent-frame blending. Detail and Lines predict a local contrast correction for upscaling. The tables were trained on synthetic examples. Xen suggests options from WebGL support and logical processor count. Open Enhance (E) to change models while watching, see the active processing path and measured rates, or compare with the original (V). The display refresh rate limits generated frames. Browser streams that block pixel access use basic blending and browser scaling.
+
+[The specification](SPEC.md) covers more than the current release. Large conversion jobs require temporary disk space. Optical flow, large neural networks, HDR controls, casting, disc and tuner support, broadcast, and several other specialist presets remain future work.

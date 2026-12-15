@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { canvasRenderer, shaderRenderer, outputSize, type Renderer, type Source } from './renderer'
 import { sceneUrl } from './data'
+import { useModels } from './models'
 
 export const processingDefaults = {
   'Frame generation': false,
+  'Frame model': 'Blend',
   'Frame mode': 'Adaptive',
   'Target rate': 'Display',
   Multiplier: '2×',
@@ -69,6 +71,9 @@ export function useProcessing(
   const host = useRef<HTMLDivElement>(null)
   const [metrics, report] = useState(blank)
   const enabled = !bypass && (prefs.Upscaling || prefs['Frame generation'])
+  const models = useModels()
+  const temporal = prefs['Frame generation'] ? models[prefs['Frame model']] : undefined
+  const spatial = prefs.Upscaling ? models[prefs['Scale preset']] : undefined
   const moving = useRef(playing)
   const strength = useRef(prefs.Sharpness)
   const runner = useRef<(() => void) | undefined>(undefined)
@@ -129,18 +134,27 @@ export function useProcessing(
       Object.assign(canvas, out)
       try {
         if (fallback || (v?.currentSrc.startsWith('http') && !v.crossOrigin)) throw Error()
-        renderer = shaderRenderer(canvas, size, preset)
+        renderer = shaderRenderer(canvas, size, preset, temporal, spatial)
         canvas.addEventListener('webglcontextlost', lost)
       } catch {
         fallback = true
         canvas = document.createElement('canvas')
         Object.assign(canvas, out)
-        renderer = canvasRenderer(canvas, size, preset)
+        const restricted = !!v?.currentSrc.startsWith('http') && !v.crossOrigin
+        renderer = canvasRenderer(
+          canvas,
+          size,
+          preset,
+          restricted ? undefined : temporal,
+          restricted ? undefined : spatial,
+        )
       }
       const note =
-        fallback && prefs.Upscaling && ['Sharp', 'Bicubic'].includes(preset)
-          ? 'Using browser high-quality scaling. WebGL is unavailable for this source.'
-          : ''
+        fallback && v?.currentSrc.startsWith('http') && !v.crossOrigin && (temporal || spatial)
+          ? 'This stream blocks pixel access. Using standard blending and scaling.'
+          : fallback && prefs.Upscaling && ['Sharp', 'Bicubic'].includes(preset)
+            ? 'Using browser high-quality scaling. WebGL is unavailable for this source.'
+            : ''
       info = {
         ...blank,
         width,
@@ -268,7 +282,12 @@ export function useProcessing(
         }
         if (fraction >= 0)
           try {
-            renderer.draw(fraction, strength.current)
+            renderer.draw(
+              prefs['Frame model'] === 'Smoothstep'
+                ? fraction * fraction * (3 - 2 * fraction)
+                : fraction,
+              strength.current,
+            )
             canvas.style.visibility = 'visible'
             drawCount++
             if (fraction > 0 && fraction < 1) generated++
@@ -360,6 +379,9 @@ export function useProcessing(
     prefs['Scale preset'],
     prefs['Output size'],
     prefs['Frame generation'],
+    prefs['Frame model'],
+    temporal,
+    spatial,
     prefs['Frame mode'],
     prefs.Multiplier,
     prefs['Target rate'],

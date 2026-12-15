@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "postbuild": "node -e \"require('node:fs').copyFileSync('dist/index.html','Xen.html')\"",
-    "test": "node test.mjs && node live-test.mjs"
+    "test": "node test.mjs && node live-test.mjs && node playback-test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",

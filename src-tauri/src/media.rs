@@ -144,6 +144,96 @@ pub async fn local(c: tauri::State<'_, Core>, paths: Vec<PathBuf>) -> Result<Vec
         .await
         .map_err(err)
 }
+// Only resolve entries already present in the selected file's directory.
+// A neighbouring playlist cannot cause network requests or open arbitrary paths.
+fn neighbours(path: &std::path::Path) -> Option<(Vec<PathBuf>, bool)> {
+    let dir = path.parent()?;
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    let mut siblings = Vec::new();
+    let mut playlists = Vec::new();
+    for entry in std::fs::read_dir(dir).ok()?.flatten() {
+        if !entry.file_type().is_ok_and(|kind| kind.is_file())
+            || entry.file_name().to_string_lossy().starts_with('.')
+        {
+            continue;
+        }
+        let file = entry.path();
+        let Some(extension) = file
+            .extension()
+            .and_then(|s| s.to_str())
+            .map(str::to_ascii_lowercase)
+        else {
+            continue;
+        };
+        if matches!(extension.as_str(), "m3u" | "m3u8") {
+            if playlists.len() < 32 {
+                playlists.push(file)
+            }
+        } else if EXT.contains(&extension.as_str())
+            && EXT[14..].contains(&extension.as_str()) == EXT[14..].contains(&ext.as_str())
+        {
+            siblings.push(file);
+        }
+    }
+    siblings.sort();
+    playlists.sort_by_key(|p| (p.file_stem() != path.file_stem(), p.clone()));
+    let names: HashMap<_, _> = siblings
+        .iter()
+        .filter_map(|p| Some((p.file_name()?.to_str()?, p)))
+        .collect();
+    for playlist in playlists {
+        let Ok(file) = std::fs::File::open(playlist) else {
+            continue;
+        };
+        let mut text = String::new();
+        if file.take(262145).read_to_string(&mut text).is_err()
+            || text.len() > 262144
+            || text.contains("#EXT-X-")
+        {
+            continue;
+        }
+        let entries: Vec<_> = text
+            .trim_start_matches('\u{feff}')
+            .lines()
+            .map(|s| s.trim().trim_start_matches("./"))
+            .filter(|s| !s.starts_with('#'))
+            .filter_map(|s| names.get(s).map(|p| (*p).clone()))
+            .collect();
+        if entries.iter().any(|p| p == path) {
+            return Some((entries, true));
+        }
+    }
+    Some((siblings, false))
+}
+
+#[tauri::command]
+pub async fn discover(c: tauri::State<'_, Core>, id: String) -> Result<(Vec<Item>, bool)> {
+    let c = c.inner().clone();
+    let Some(Source::Local(path)) = c.files.lock().unwrap().get(&id).cloned() else {
+        return Err("Select a local media file first.".into());
+    };
+    tokio::task::spawn_blocking(move || {
+        let (files, ordered) = neighbours(&path).unwrap_or_default();
+        let from = files
+            .iter()
+            .position(|p| p == &path)
+            .unwrap_or(0)
+            .saturating_sub(250);
+        let mut seen = std::collections::HashSet::new();
+        (
+            files
+                .into_iter()
+                .skip(from)
+                .take(500)
+                .filter(|p| seen.insert(p.clone()))
+                .filter_map(|p| register(&c, p))
+                .collect(),
+            ordered,
+        )
+    })
+    .await
+    .map_err(err)
+}
 #[tauri::command]
 pub async fn pick(
     app: tauri::AppHandle,
@@ -473,6 +563,32 @@ async fn encode(c: &Core, path: &std::path::Path, target: &std::path::Path) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn playlist_discovery() {
+        let dir = std::env::temp_dir().join(token());
+        std::fs::create_dir(&dir).unwrap();
+        for name in [
+            "a.mp4",
+            "b.MKV",
+            "c.webm",
+            "music.mp3",
+            ".hidden.mov",
+            "subs.srt",
+        ] {
+            std::fs::write(dir.join(name), name).unwrap();
+        }
+        let a = dir.join("a.mp4");
+        let (siblings, ordered) = neighbours(&a).unwrap();
+        assert_eq!(siblings.len(), 3);
+        assert!(!ordered);
+        std::fs::write(
+            dir.join("list.m3u8"),
+            "#EXTM3U\nb.MKV\n../other.mp4\nhttps://example.com\n./a.mp4",
+        )
+        .unwrap();
+        assert_eq!(neighbours(&a).unwrap(), (vec![dir.join("b.MKV"), a], true));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[tokio::test]
     async fn local_ranges() {
         let c = Core::init(Default::default(), std::env::temp_dir())
