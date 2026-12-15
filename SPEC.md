@@ -1,6 +1,8 @@
-# Video Player: Complete Product & Technical Specification
+# Xen — Desktop Video Player Specification
 
-*Working name: **Player**. A production-grade, mpv-class video player. Built in one pass, GPU-first with CPU fallback, core small, extras modular.*
+Xen is a desktop video player for Windows, macOS and Linux. Open one episode, discover the season, resume across file moves and watch in sync with friends. Playback must work on a basic CPU. More capable machines can improve picture quality and motion in real time.
+
+**How to use this document.** This is the starting point for a fresh implementation. Sections 1–22 define the target product, including work that was still planned. Section 23 records compatibility details from the previous implementation, the new interface direction and a suggested build order. The specification is self-contained. The source tree, installers and build guides described below are deliverables of the rebuild.
 
 ## 1. Purpose and Principles
 
@@ -80,7 +82,7 @@
 - Remembers volume, mute, speed reset policy (reset speed per file by default, configurable).
 - Handles unplugged audio device and display changes gracefully (auto-switch, no crash).
 - Optional "sleep timer" / "stop after this episode".
-- Open-with and file association registration, "Play with Player" shell entry, and single-instance mode (opening a file adds to the running instance, configurable: replace / append / ask).
+- Open-with and file association registration, "Play with Xen" shell entry, and single-instance mode (opening a file adds to the running instance, configurable: replace / append / ask).
 
 **More small things that matter**
 
@@ -302,7 +304,7 @@ A toggleable on-screen overlay (default key: `F`, cycles through the levels belo
 ## 12. Integration
 
 - **System media controls:** SMTC (Windows), MPRIS (Linux), Now Playing (macOS), with media keys, metadata and artwork.
-- **CLI:** `player [options] file|url ...`, with flags for any setting (`--sub-delay=`, `--start=`, `--profile=`, `--fullscreen`), `--no-config`, `--portable`, and exit codes for scripting.
+- **CLI:** `xen [options] file|url ...`, with flags for any setting (`--sub-delay=`, `--start=`, `--profile=`, `--fullscreen`), `--no-config`, `--portable`, and exit codes for scripting. Preserve the launch behavior in §23.4.
 - **IPC / JSON API:** local socket/named pipe exposing commands, property reads, property observation (events) and playlist control. Documented and versioned. Compatible in spirit with mpv's JSON IPC so existing tools can be adapted.
 - **Scripting/plugins:** Lua and JavaScript scripts with access to commands, properties, events and OSD drawing, plus UI extension points (menu entries, panels). Scripts live in a user folder, can be enabled/disabled in a Plugins page, and run sandboxed (no network or file access outside declared permissions).
 - **Discord rich presence, Trakt/AniList/MyAnimeList tracking:** available only as optional plugins, off by default.
@@ -567,3 +569,114 @@ All traffic is encrypted end to end between devices (modern authenticated encryp
 - [ ] Wait-for-everyone, late join and automatic reconnect work.
 - [ ] The host sees clear connection status, and the CGNAT limitation is explained with working fallbacks (tunnel or relay).
 - [ ] Nothing is stored or hosted anywhere except on participants' own devices.
+
+## 23. Rebuilding Xen
+
+The compatibility reference is commit `1f61d8b`. Its desktop app used Rust, egui/eframe, runtime-loaded libmpv with OpenGL rendering, SQLite in WAL mode and TOML. These are proven starting points. Preserve the behavior and data formats if the replacement uses a different stack.
+
+### 23.1 Playback and picture processing
+
+**Protect the playback clock.** A pointer movement, overlay repaint or stats refresh must never reinstall the video filters. Compare the effective filter chain with the applied chain and reconfigure only when it changes or the player needs a fresh configuration. Never block the UI thread waiting for a frame’s presentation time. With libmpv’s render API, set `MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME` to zero, report swaps and respond to frame notifications.
+
+**Live interpolation.** Keep the following working paths available alongside the longer-term targets in §9. Show the requested mode, the actual processing path and the reason for any fallback.
+
+| Setting | Previous processing path | Behavior to preserve |
+| --- | --- | --- |
+| `auto` | Capability selection | Choose Flow on mid/high GPUs with VapourSynth, CPU on unsupported GPUs and Blend otherwise. |
+| `blend` | mpv display interpolation | Provide a low-cost option without external interpolation models. |
+| `flow` | VapourSynth with MVTools | Allow block search and quality adjustments. Use Blend if the VapourSynth bridge is absent. |
+| `rife` | VapourSynth RIFE plugin with Vulkan | If the plugin fails, try MVTools, then pass through the source. Missing VapourSynth follows the Blend fallback. |
+| `cpu` | FFmpeg minterpolate | Limit generated output to 60 fps without reducing a higher native rate. For adaptive mode above 720p, warn about cost and offer offline rendering. |
+
+A zero target selects the display refresh rate. Use 60 Hz when refresh is unknown. Fixed mode accepts factors from 2 through 8. At 24 fps on a 165 Hz display, CPU interpolation should target 60 fps. A display refresh estimate alone does not prove that generated frames reached the screen.
+
+**Recovery under load.** Once per second during active playback, compare the increase in dropped frames with `max(2, ceil(max(source_fps, 24) / 20))`. Add one to a pressure counter when the threshold is met, otherwise subtract one down to zero. At four, take one corrective action, reset the counter and wait six samples before acting again. When automatic reduction is enabled, lower eligible flow scales above 50% by 25 percentage points with a 30% floor, then try performance mode, then a lighter tier or off. Allow a lighter shader preset when interpolation no longer takes priority. Explain each change and leave saved preferences intact.
+
+**Upscaling compatibility.** Keep preset IDs stable for existing profiles. Show expected load and any missing shader pack before applying a preset.
+
+| ID | Processing |
+| --- | --- |
+| `off`, `pixel` | Bilinear or nearest-neighbor sampling respectively |
+| `light` | FSR 1.0 EASU and RCAS, with Spline36 fallback |
+| `balanced` | FSRCNNX luma scaling and EWA Lanczos chroma scaling |
+| `anime`, `quality` | Anime4K Mode A or RAVU zoom with SSimSuperRes respectively |
+| `nnedi3`, `sharp`, `nvidia` | NNEDI3, Lanczos with CAS, or an NIS-style shader respectively |
+| `custom` | User-selected scaler and ordered shader chain |
+
+### 23.2 History and settings compatibility
+
+- Keep `xen.toml` and `xen.sqlite` in the user data directory. A `portable` marker or `--portable` selects the adjacent `xen-data/` directory. Keep a portable macOS installation’s data outside the application bundle.
+- For local media, feed the file length as an unsigned 64-bit little-endian value into SHA-256. Then hash up to 65,536 bytes at each of three offsets, in order — zero, the integer midpoint and `max(0, length - 65536)`. Include overlapping samples. Encode the first 16 digest bytes as lowercase hexadecimal. Keep the OpenSubtitles movie hash separate.
+- For stream identity, trim whitespace, lowercase the scheme and host, remove a leading `www.` and trailing path slashes, discard empty query entries and entries starting with `utm_`, `si=` or `feature=`, then sort the remaining entries. Use this key for history only. Play the original URL so signed links retain their parameters.
+- Reload settings when the file changes. Omitted keys use defaults. Report an invalid edit with a line number and retain the last valid settings. An empty binding in `[keys]` removes a shortcut. Apply raw `advanced.mpv_options` last.
+- Start with base settings. A forced profile takes priority over automatic selection. Otherwise use the first enabled profile whose conditions all match. A profile without conditions is manual only. Apply remembered series overrides for upscaling and frame generation last.
+- Match path substrings case-insensitively. The legacy `when_name_matches` regex sees the full path. Height and fps limits require known, positive values strictly below the limit. Also support stream, HDR and battery conditions. Validate each override as a TOML value for a known `section.key` before applying the profile.
+
+Preserve the bundled Anime, Movies, Low Power and Streaming profiles. Anime selects animation processing for paths containing “anime”. Movies uses the quality scaler with debanding off. Low Power selects light scaling, automatic hardware decoding and no interpolation on battery. Streaming requests a 500 MB cache.
+
+Example of a compatible custom profile and shortcut overrides
+
+```toml
+[keys]
+"Ctrl+Shift+F" = "framegen toggle"
+"K" = ""
+
+[[profiles]]
+name = "SD animation"
+enabled = true
+when_path_contains = "anime"
+when_height_below = 720
+set = { "upscaling.preset" = '"anime"', "framegen.content" = '"animation"' }
+```
+
+### 23.3 Offline tools
+
+Keep offline processing independent of playback. Offer a separate output file for FFmpeg motion interpolation at a chosen frame rate, RIFE GPU interpolation by a multiplier, and Real-ESRGAN upscaling with an animation option. Distinguish the standalone RIFE executable from the live VapourSynth plugin. Report missing dependencies with a direct route to Modules.
+
+For image-sequence jobs, show extraction, processing and encoding progress. Warn about temporary disk use, isolate each job’s work directory and clean it up on completion or cancellation. Preserve the source and its audio. Expose encoder selection, including software x264/x265 and available NVENC, QSV and AMF encoders. Map the quality control to the selected encoder.
+
+Whisper generation extracts mono 16 kHz PCM audio locally. Offer transcription or translation into English, label the result as machine-generated and allow cancellation. Keep subtitle remuxing without video re-encoding separate from permanent burn-in.
+
+### 23.4 Launch and local automation
+
+- `xen --new-window --start=1:23 --profile=Movies film.mkv` bypasses hand-off and starts at 83 seconds. Invalid start times return exit code 2. Window initialization failure returns 1.
+- By default, opening media in another invocation asks the running instance to replace its queue and take focus. `--append` adds items instead. If hand-off fails, open locally.
+- `--safe-mode` starts with hardware decoding, shader enhancement and interpolation disabled. Pass additional mpv options through as `--key=value`. Preserve `--xen-host` and `--xen-join=CODE`.
+
+**Local JSON protocol v1.** When `advanced.ipc` is enabled, listen on `xen-player-ipc.sock` using a Windows named pipe or a local Unix socket. Accept one UTF-8 JSON object per line and return one JSON reply per request. Limit lines to 1 MiB, bound pending requests to 64 and return a timeout error if the UI does not reply within five seconds. Preserve the following request shapes.
+
+```json
+{"open":["episode-02.mkv"],"mode":"append"}
+{"command":["seek","10"]}
+{"command":["set_property","volume","70"]}
+{"command":["get_property","time-pos"]}
+{"command":["get_property","xen-stats"]}
+{"command":["get_property","xen-party"]}
+```
+
+Successful reads return `data` and `"error":"success"`. Report unavailable properties explicitly. `xen-stats` returns `source_fps`, `output_fps`, `drops` and `framegen`. `xen-party` returns `active` and a `members` array containing `nick` and `offset_ms`. Keep invitation secrets out of these replies.
+
+### 23.5 Watch party compatibility
+
+Preserve sync-only playback with a host clock, drift correction, chat, reactions and wait-for-everyone. Existing invitations encode candidate IPv4 or IPv6 addresses and a 16-byte secret. The previous transport used `Noise_NNpsk0_25519_ChaChaPoly_SHA256`, a default port of 47410, a 64 KiB frame limit and a 500-character chat limit. Test compatible invites over loopback before testing across networks.
+
+Show participant initials at their actual offsets on the timeline. Highlight offsets over one second. Keep unread counts, playback attribution and reaction visibility separate from the synchronization logic. A participant changing personal picture or subtitle settings must not move anyone else’s playhead.
+
+### 23.6 New interface direction
+
+This section describes the replacement design. Keep the player focused on opening and resuming media. The Library is a view of local watch history, with no automatic disk indexing or account requirement.
+
+- **Library.** Use charcoal surfaces, warm ivory type and orange accents. Give the sidebar direct access to files, folders, links, history, playlist, commands, parties and settings. Collapse it to labeled icons with tooltips at narrow widths. Use a full-width animated sunset landscape behind the latest playable resume item. Show its title, position, time left and Resume action. With no history, show Open file and quick actions. Keep unavailable items visible and clearly marked.
+- **Playback.** Give the video the entire viewport. Place Back, title and menus along the top edge. At the bottom, place a full-width chapter timeline above centered play/pause, ten-second jumps and previous/next controls. Group audio on the left and tracks, speed, picture-in-picture and fullscreen on the right. Use edge gradients for contrast. Hiding controls must leave video geometry unchanged.
+- **Interaction.** Morph the play triangle into pause bars, show brief center feedback, animate the volume meter and expand the scrubber on hover. During a drag, track the pointer outside the rail, clamp to the media bounds and issue one final precise seek on release. Keep controls visible during interaction and while a menu is open. Hide secondary actions behind a reachable menu before controls overlap.
+- **Accessibility.** Keep focus indicators, keyboard navigation, accessible action names, reduced motion, opaque overlays and high contrast. Stop decorative animation when the window is inactive. Reduced motion removes looping scenery, travel, expanding rings and morphs while preserving immediate state feedback.
+
+### 23.7 Build order and verification
+
+1. **Prove playback first.** Open a local clip, pause, step, scrub, change volume and toggle fullscreen. Run the same test in safe mode. Confirm repeated UI repaints leave the filter chain untouched.
+2. **Restore continuity.** Test episode ordering, missing episodes, rename and move recovery, watched thresholds, profile precedence, invalid config reloads, portable storage and JSON hand-off.
+3. **Add optional processing.** Test missing plugins, fallback reporting, the 24-to-60 CPU limit, sustained overload, cancellation and cleanup. Compare audio sync before and after seeking.
+4. **Verify shared playback.** Connect a host and guest, seek while paused, reconnect, compare media time and check that local track changes stay local. Repeat on separate machines.
+5. **Package and validate.** Follow §21 on each platform. Preserve the previous release policy of skipping documentation-only changes. Test a real upgrade and rollback before marking the updater complete.
+
+**Remaining target features.** The previous implementation used chapter-based intro skipping, opened browser-based subtitle search and supported sync-only parties. Thumbnail previews, fingerprint-based skipping, voice-activity subtitle alignment, in-app provider search, host video streaming, web guests, NAT hole punching, participant relay, native system media controls, gamepad support, embedded scripting and localization still require implementation. Track these separately from compatibility work.
