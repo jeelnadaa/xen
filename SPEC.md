@@ -578,7 +578,7 @@ The project must produce the following outputs for every release, built automati
 - **Local-only settings stay local:** each person keeps their own volume, audio track, subtitle track and style, subtitle delay, upscaling, frame generation, window size and theme. Xen syncs the *playback state*, not personal preferences.
 - **Attribution:** every control action shows who did it (for example "Sam paused" or "Ria jumped to 12:40") as a small non-blocking toast and a line in the chat log, so there is no confusion about who is doing what. Can be turned off.
 - **Anti-chaos protection:** a short cooldown on rapid repeated actions, plus an optional **vote mode** for seeking or skipping.
-- **Shared queue:** anyone can add to and reorder it (subject to permissions), with a "now playing" marker.
+- **Shared queue:** the host can always add, remove and reorder media. Guest edits require explicit permission. See Section 23.1 for lifecycle and playback behavior.
 
 ### 22.3 Watch modes
 
@@ -673,3 +673,73 @@ Show participant initials at their actual offsets on the timeline. Highlight off
 - [ ] Wait-for-everyone, late join and automatic reconnect work.
 - [ ] The host sees clear connection status, and the CGNAT limitation is explained with working fallbacks (tunnel or relay).
 - [ ] Nothing is stored or hosted anywhere except on participants' own devices.
+
+## 23. Desktop controls and VLC feature coverage
+
+This section extends Sections 4–12 and 22. The reference scope is the user-facing desktop VLC 3.0 feature families documented by VideoLAN for Windows, macOS and Linux. Platform modules, individual codec variants, third-party extensions and command-line switches vary by build. The matrix below describes the target Xen design. DESIGN.md records what runs in the standalone browser build.
+
+### 23.1 Party queue
+
+1. On creation, copy the current playlist into a session queue. Opening **Watch party → Queue** must work from both the Library and the player dock. Show the current item, order, unavailable entries and empty state.
+2. Hosts may append multiple local files, add recent items, reorder with buttons or keyboard, play an entry and remove any entry. Reject duplicate identities, retain natural episode ordering within a new batch and leave unrelated items in place. Queue edits never remove originals or history entries.
+3. Removing the playing entry detaches it from the queue and lets it finish. Next uses the remaining queue. Removing the last entry leaves an empty queue. End of party discards session edits. Guests can control playback under Section 22.2. Queue editing is a distinct permission, off for guests by default.
+4. The desktop host must check permissions on every edit, assign a monotonic queue revision, broadcast the new order and send a full snapshot on reconnect or stale revisions. Sync-only messages contain media IDs and display metadata. File paths and invitation secrets stay private. Previewing the host or guest locally never opens a network listener.
+
+### 23.2 Fullscreen activity
+
+- Show transport, title and cursor on pointer motion, taps and keyboard activity. Restart the inactivity timer on each interaction. Default to three seconds with one, two, three, five and never options under **Settings → Interface**. A stationary cursor over the toolbar still times out.
+- Fade both edges, hover previews, tooltips and cursor together without changing the video rectangle. In fullscreen, apply this while paused as well. Keep captions, explicit performance overlays and recording indicators visible.
+- During a scrub, held control, open menu, dialog or party interaction, keep the controls accessible. Restart the timer after release or dismissal. Tab must restore keyboard navigation. Reduced motion removes the fade.
+
+### 23.3 Subtitle and audio alignment
+
+The default mark sequence follows [VideoLAN’s adjustments and synchronization guide](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/settings/adjustmentsandeffects.html). Two-point correction extends the single offset workflow.
+
+| Command | Default | Result |
+| --- | --- | --- |
+| Open sync | Y | Show searchable subtitle lines, marks, preview and delay |
+| Mark audio | Shift+H | Store the media time of the spoken sound |
+| Mark subtitle | Shift+J | Store a selected cue’s original start or the subtitle clock at the playhead |
+| Sync subtitles | Shift+K | Apply a valid pair or two pairs to this track |
+| Subtitles earlier / later | G / H | Subtract / add the configured step |
+| Previous / next line | [ / ] | Seek to the transformed cue start |
+| Reset timing | Shift+R | Clear marks, drift correction and manual delay |
+| Audio earlier / later | J / K | Change local audio offset in 50 ms steps |
+| Go to time | T | Keep seeking separate from subtitle adjustments |
+
+Accept marks in either order. Read the media clock at the exact input event. Keep the unfinished pair when the panel closes. Disable apply until both marks are present. With one pair, shift by audio time minus subtitle time. With two pairs, use the linear transform in Section 7. Reject identical subtitle times and nonpositive scales. Warn when scale departs more than 10% from unity. Allow preview, undo, redo and clearing unfinished marks separately.
+
+For manual correction, accept signed milliseconds and 10, 50, 100, 500 and 1000 ms increments. Positive delay displays captions later. Apply manual delay after the drift transform. Include the same effective timing in exported SRT and keep the original untouched. Audio delay, subtitle delay and party playback position are independent.
+
+### 23.4 Shortcut editor
+
+**Settings → Controls** provides action and chord search, click-to-record, modifier support, conflict feedback, removal, individual reset, reset all and JSON import/export. Esc cancels recording. Never steal a binding silently. Reject invalid imports atomically. A shortcut must work outside its panel, respect focused text fields, and update its on-screen hints. Reserve numeric percentage jumps, focus navigation and system shortcuts. Keep the native global hotkey layer separate from in-window bindings. See [VLC hotkeys](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/hotkeys.html) and [preference categories](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/settings/preferences.html).
+
+### 23.5 Desktop feature matrix
+
+Keep common actions in the player and expose specialist workflows through **Media tools**, commands and optional modules. Capability checks must distinguish playable sources, configurable desktop previews and unavailable operations. The optional catalog and broadcast tools extend Section 20 as user-started modules. The default Library stays history-based with no indexing or permanent media service.
+
+| Area | Xen surface and requirements | Reference |
+| --- | --- | --- |
+| Open media | Files, multiple files, folders, recent locations, URLs, advanced input options, external audio and subtitle sidecars, start and stop times, caching, alternate instances and associations | [Media](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/media.html), [advanced player guides](https://docs.videolan.me/vlc-user/desktop/3.0/en/advanced/index.html) |
+| Optical and live inputs | Disc and tuner panel for CD, DVD, VCD, Blu-ray, mounted images, disc menus, titles, angles, chapters, broadcast programs, guide, tuner and acquisition cards | [Input sources](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/index.html) |
+| Transport | Play, pause, stop, variable speed and normal speed, frame advance, multiple jump lengths, seek to time or percentage, A–B loop, editable bookmarks, previous and next item, title, chapter and program | [Playback](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/playback.html) |
+| Queue and discovery | Docked, detached, tree, list and icon views, search, sort, shuffle, repeat one or all, save and reopen playlists, optional local catalog, radio, feeds, network shares and discovery | [Menus](https://docs.videolan.me/vlc-user/desktop/3.0/en/gettingstarted/desktopoverview/windows_and_linux/menu_bar.html), [network playback](https://images.videolan.org/vlc/releases/3.0.17.html) |
+| Sound | Select or disable tracks, external audio, output devices, balance, stereo and mono channel routing, reverse stereo, surround, passthrough, amplification, normalization, visualization and audio lead or lag | [Audio](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/audio.html), [device and sync FAQ](https://docs.videolan.me/vlc-user/desktop/3.0/en/support/faq/faqwindows.html) |
+| Sound processing | Ten-band equalizer, presets, preamp, compressor, room spatialization, stereo widening, independent pitch, headphone output and reset | [Effects](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/settings/adjustmentsandeffects.html) |
+| Video and output | Track selection, snapshots and output path, fit, zoom, crop, rotate, mirror, aspect, always on top, detached output, wallpaper, fullscreen, deinterlacing, post-processing, monitor choice, hardware decode and HDR | [Menu commands](https://docs.videolan.me/vlc-user/desktop/3.0/en/gettingstarted/desktopoverview/windows_and_linux/menu_bar.html), [desktop playback](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/index.html) |
+| Effects and projection | Live color, levels and geometry, inversion, sepia, grayscale, sharpening, denoise, blur, edges, magnification, color isolation, overlays, marquee, logos, puzzle and wall layouts. Support stereoscopic, 360° viewpoint and spatial audio in capable renderers | [Desktop features](https://images.videolan.org/vlc/releases/3.0.17.html), [advanced usage](https://docs.videolan.me/vlc-user/desktop/3.0/en/advanced/index.html) |
+| Captions | Embedded and external tracks, text and bitmap formats, encoding, language, size, font, position, alignment, captions, teletext, search extension, visibility, delay and synchronization | [Subtitle formats](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/subtitles.html) |
+| Capture | Record a playing clip, screen, camera or microphone with explicit source choice and permission. Show live status, chosen destination and an always-reachable stop action. Release devices on dismissal or failure | [Recording](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/recording/video.html) |
+| Conversion | Source selection, encoder and container profiles, track copying, transcode, remux, save, audio extraction, merging, batch jobs, permitted disc extraction, filters, subtitle embedding and output validation | [Conversion and transcoding](https://docs.videolan.me/vlc-user/desktop/3.0/en/advanced/index.html) |
+| Broadcast and casting | Receiver choice, Chromecast, local preview, HTTP, UDP, RTP, RTSP, multicast, SAP announcements, multiple destinations, mosaic, scheduled playlists, live and on-demand streams. Confirm destination and scope before activation | [Stream output](https://docs.videolan.me/vlc-user/desktop/3.0/en/advanced/stream_out_introduction.html), [streaming and VLM](https://docs.videolan.me/vlc-user/desktop/3.0/en/advanced/index.html) |
+| Interface | Simple and advanced settings, minimal mode, toolbar layout, shortcuts, global keys, gestures, skins, localization, tray, extensions, service discovery, console and authenticated remote control, end-of-queue actions | [Interface guides](https://docs.videolan.me/vlc-user/desktop/3.0/en/advanced/index.html), [add-ons](https://docs.videolan.me/vlc-user/desktop/3.0/en/addons/index.html) |
+| Diagnostics | Media metadata, codec details, input and output statistics, network counters, messages, log levels, plugin inventory, help, updates, credits and licenses | [Desktop menu reference](https://docs.videolan.me/vlc-user/desktop/3.0/en/gettingstarted/desktopoverview/windows_and_linux/menu_bar.html), [support guide](https://docs.videolan.me/vlc-user/desktop/3.0/en/support/faq/vlcmediaplayer.html) |
+
+### 23.6 Acceptance scenarios
+
+- Host adds two episodes, reorders them, removes the current and final entries, then leaves. Verify continuous playback, unchanged personal history and correct guest permissions.
+- Enter fullscreen, move onto a control and stop moving. Verify timeout and cursor hiding. Repeat while paused, dragging, using Tab and with a panel open.
+- Rebind Mark audio, reject a conflict, reload, then sync a cue at 12.4 s to a voice at 12.0 s. Expect −400 ms. Add 100 ms manually and verify the exported cue starts at 12.1 s. Test two-point correction, rejected reversed pairs and undo.
+- Change frame generation and upscaling during playback. Confirm actual intermediate pixels, changed output dimensions, original-view bypass, source fallback and uninterrupted captions. Report drawn FPS independently of the target.
+- Exercise a local clip, bookmark, filter, EQ and queue shuffle. Verify denied capture access releases devices and a desktop preset export neither opens a network endpoint nor starts conversion.

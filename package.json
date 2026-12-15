@@ -1,0 +1,27 @@
+{
+  "name": "xen-player-design",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "postbuild": "node -e \"require('node:fs').copyFileSync('dist/index.html','Xen.html')\"",
+    "test": "node test.mjs && node live-test.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "0.577.0",
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/manrope": "^5.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "vite": "^7.3.0",
+    "vite-plugin-singlefile": "^2.3.0",
+    "playwright-core": "^1.58.0",
+    "prettier": "^3.7.0"
+  }
+}

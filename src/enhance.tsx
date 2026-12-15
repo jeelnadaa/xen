@@ -1,0 +1,178 @@
+import { Blend, Expand, ScanEye } from 'lucide-react'
+import { Select, Choice, Toggle } from './ui'
+import { presets } from './renderer'
+import type { Metrics } from './live'
+import type { Prefs } from './settings'
+import './enhance.css'
+
+export type Options = { prefs: Prefs; set: (p: Prefs) => void }
+export function Enhancements({
+  prefs: p,
+  set,
+  section,
+  live,
+}: {
+  section?: string
+  live?: {
+    metrics: Metrics
+    bypass: boolean
+    compare: (v: boolean) => void
+    playing: boolean
+    audio: boolean
+  }
+} & Options) {
+  const fg = p['Frame generation'],
+    up = p.Upscaling
+  const metrics = live?.metrics
+  const change = (k: keyof Prefs) => (value: string | boolean | number) => set({ ...p, [k]: value })
+  const mode = p['Frame mode'] === 'Fixed'
+  const status = live?.audio
+    ? 'Audio only'
+    : live?.bypass
+      ? 'Original'
+      : !fg && !up
+        ? 'Off'
+        : !metrics?.path
+          ? metrics?.note
+            ? 'Original'
+            : 'Waiting'
+          : live?.playing
+            ? 'Live'
+            : 'Paused'
+  return (
+    <div className="enhance">
+      {live && metrics && (
+        <div className="renderReadout">
+          <div className="row">
+            <span className={'indicator ' + (status === 'Live' ? 'on' : '')}>{status}</span>
+            <small>{metrics.path || 'Source'}</small>
+          </div>
+          {metrics.path && (
+            <>
+              <strong>
+                {metrics.width} × {metrics.height}{' '}
+                <span>
+                  → {metrics.outWidth} × {metrics.outHeight}
+                </span>
+              </strong>
+              <small>
+                {live.playing && metrics.source
+                  ? metrics.source +
+                    ' fps in · ' +
+                    metrics.output +
+                    ' fps drawn · ' +
+                    metrics.generated +
+                    ' blended/s'
+                  : live.playing
+                    ? 'Measuring frames…'
+                    : 'Playback paused'}
+              </small>
+            </>
+          )}
+          {metrics.note && <small>{metrics.note}</small>}
+          {up && metrics.path && metrics.width === metrics.outWidth && (
+            <small>Already at the requested size or processing limit.</small>
+          )}
+        </div>
+      )}
+      {(!section || section === 'Frame generation') && (
+        <section>
+          <div className="row enhanceTitle">
+            <Blend size={18} />
+            <span>Frame generation</span>
+            <Toggle label="Frame generation" on={fg} change={change('Frame generation')} />
+          </div>
+          {(fg || section) && (
+            <div className="options">
+              <Choice
+                value={p['Frame mode']}
+                options={['Adaptive', 'Fixed']}
+                change={change('Frame mode')}
+              />
+              <div className="row">
+                <span>{mode ? 'Multiplier' : 'Target rate'}</span>
+                {mode ? (
+                  <Select
+                    label="Multiplier"
+                    options={['2×', '3×', '4×', '5×', '6×', '7×', '8×']}
+                    value={p.Multiplier}
+                    change={change('Multiplier')}
+                  />
+                ) : (
+                  <Select
+                    label="Target rate"
+                    options={['Display', '48 fps', '60 fps', '90 fps', '120 fps', '144 fps', '165 fps']}
+                    value={p['Target rate']}
+                    change={change('Target rate')}
+                  />
+                )}
+              </div>
+              <small>Blending adds one frame of delay and may ghost on fast motion.</small>
+            </div>
+          )}
+        </section>
+      )}
+      {(!section || section === 'Upscaling') && (
+        <section>
+          <div className="row enhanceTitle">
+            <Expand size={18} />
+            <span>Upscaling</span>
+            <Toggle label="Upscaling" on={up} change={change('Upscaling')} />
+          </div>
+          {(up || section) && (
+            <div className="options">
+              <div className="row">
+                <span>Scale preset</span>
+                <Select
+                  label="Scale preset"
+                  options={presets}
+                  value={p['Scale preset']}
+                  change={change('Scale preset')}
+                />
+              </div>
+              <div className="row">
+                <span>Output size</span>
+                <Select
+                  label="Output size"
+                  options={['Display', '2×', '3×', '4×']}
+                  value={p['Output size']}
+                  change={change('Output size')}
+                />
+              </div>
+              {p['Scale preset'] === 'Sharp' && metrics?.path !== 'Canvas 2D' && (
+                <label className="row">
+                  <span>Sharpness</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={p.Sharpness}
+                    onChange={(e) => change('Sharpness')(+e.target.value)}
+                  />
+                  {p.Sharpness}%
+                </label>
+              )}
+              {section && (
+                <small>
+                  Display fits the window at device resolution. Scaling preserves the source aspect ratio
+                  and stops at 4K.
+                </small>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {live && (up || fg) && (
+        <button
+          className="soft compare"
+          aria-pressed={live.bypass}
+          onClick={() => live.compare(!live.bypass)}
+        >
+          <ScanEye size={17} />
+          {live.bypass ? 'Show enhanced' : 'Show original'}
+          <kbd>V</kbd>
+        </button>
+      )}
+    </div>
+  )
+}

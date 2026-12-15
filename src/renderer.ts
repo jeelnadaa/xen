@@ -1,0 +1,175 @@
+// Two source frames are kept at decode resolution. Only the output surface is upscaled.
+export type Source = HTMLVideoElement | HTMLCanvasElement
+export type FrameSize = { width: number; height: number }
+export interface Renderer {
+  path: string
+  upload: (source: Source) => void
+  draw: (mix: number, strength: number) => void
+  close: () => void
+}
+export const presets = ['Bilinear', 'Bicubic', 'Sharp', 'Pixel art']
+export function outputSize(input: FrameSize, target: string) {
+  const { width, height } = input
+  const factor =
+    target === 'Display'
+      ? Math.min((innerWidth * devicePixelRatio) / width, (innerHeight * devicePixelRatio) / height)
+      : parseInt(target)
+  const scale = Math.max(
+    1,
+    Math.min(factor, 3840 / Math.max(width, height), 2160 / Math.min(width, height)),
+  )
+  return { width: Math.round(width * scale), height: Math.round(height * scale) }
+}
+
+const vertex = `#version 300 es
+out vec2 uv;
+void main(){
+ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ uv=vec2(p.x,1.-p.y);
+ gl_Position=vec4(p*2.-1.,0.,1.);
+}`
+
+const fragment = `#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 color;
+uniform sampler2D previousFrame;
+uniform sampler2D currentFrame;
+uniform vec2 size;
+uniform float blend;
+uniform float sharpness;
+uniform int kernel;
+
+// Catmull-Rom with the middle two weights combined by bilinear sampling.
+vec3 cubic(sampler2D img){
+ vec2 pixel=uv*size-.5, base=floor(pixel), f=pixel-base;
+ vec2 w0=f*(-.5+f*(1.-.5*f));
+ vec2 w1=1.+f*f*(-2.5+1.5*f);
+ vec2 w2=f*(.5+f*(2.-1.5*f));
+ vec2 w3=f*f*(-.5+.5*f);
+ vec2 mid=w1+w2;
+ vec2 p0=(base-.5)/size, p1=(base+.5+w2/mid)/size, p2=(base+2.5)/size;
+ vec3 x=vec3(p0.x,p1.x,p2.x), y=vec3(p0.y,p1.y,p2.y);
+ vec3 wx=vec3(w0.x,mid.x,w3.x), wy=vec3(w0.y,mid.y,w3.y);
+ vec3 sum=vec3(0.);
+ for(int j=0;j<3;j++)for(int i=0;i<3;i++)
+  sum+=texture(img,vec2(x[i],y[j])).rgb*wx[i]*wy[j];
+ return clamp(sum,0.,1.);
+}
+vec3 sampleFrame(sampler2D img){
+ if(kernel==1)return cubic(img);
+ vec3 c=texture(img,uv).rgb;
+ if(kernel==2){
+  vec2 dx=vec2(1./size.x,0.), dy=vec2(0.,1./size.y);
+  vec3 avg=.25*(texture(img,uv-dx).rgb+texture(img,uv+dx).rgb+texture(img,uv-dy).rgb+texture(img,uv+dy).rgb);
+  return clamp(c+sharpness*clamp(c-avg,-.16,.16),0.,1.);
+ }
+ return c;
+}
+void main(){
+ vec3 rgb;
+ if(blend<=0.) rgb=sampleFrame(previousFrame);
+ else if(blend>=1.) rgb=sampleFrame(currentFrame);
+ else rgb=mix(sampleFrame(previousFrame),sampleFrame(currentFrame),blend);
+ color=vec4(rgb,1.);
+}`
+
+export function shaderRenderer(canvas: HTMLCanvasElement, input: FrameSize, preset: string): Renderer {
+  const gl = canvas.getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+  })
+  if (
+    !gl ||
+    Math.max(input.width, input.height, canvas.width, canvas.height) >
+      gl.getParameter(gl.MAX_TEXTURE_SIZE)
+  )
+    throw Error('WebGL unavailable')
+  const program = gl.createProgram()!
+  for (const [kind, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(kind)!
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error('Shader compilation failed')
+  gl.useProgram(program)
+  gl.viewport(0, 0, canvas.width, canvas.height)
+  const uniform = (name: string) => gl.getUniformLocation(program, name)
+  gl.uniform2f(uniform('size'), input.width, input.height)
+  gl.uniform1i(uniform('kernel'), presets.indexOf(preset))
+  const sharpness = uniform('sharpness')
+  const mix = uniform('blend'),
+    prev = uniform('previousFrame'),
+    next = uniform('currentFrame')
+  const filter = preset === 'Pixel art' ? gl.NEAREST : gl.LINEAR
+  const textures = [0, 1].map((i) => {
+    const tex = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + i)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, input.width, input.height)
+    return tex
+  })
+  let index = 0
+  return {
+    path: 'WebGL 2',
+    upload(source) {
+      index = 1 - index
+      gl.activeTexture(gl.TEXTURE0 + index)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source)
+      gl.uniform1i(prev, 1 - index)
+      gl.uniform1i(next, index)
+    },
+    draw(value, strength) {
+      gl.uniform1f(sharpness, strength / 50)
+      gl.uniform1f(mix, value)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    },
+    close() {
+      textures.forEach((t) => gl.deleteTexture(t))
+      gl.deleteProgram(program)
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+    },
+  }
+}
+
+// Canvas also works for cross-origin videos when the browser disallows reading their pixels.
+export function canvasRenderer(canvas: HTMLCanvasElement, input: FrameSize, preset: string): Renderer {
+  const ctx = canvas.getContext('2d', { alpha: false })!
+  const frames = [0, 1].map(() => {
+    const frame = document.createElement('canvas')
+    Object.assign(frame, input)
+    return frame.getContext('2d', { alpha: false })!
+  })
+  ctx.imageSmoothingEnabled = preset !== 'Pixel art'
+  ctx.imageSmoothingQuality = preset === 'Bilinear' ? 'low' : 'high'
+  return {
+    path: 'Canvas 2D',
+    upload(source) {
+      frames.reverse()
+      frames[1].drawImage(source, 0, 0, input.width, input.height)
+    },
+    draw(value) {
+      ctx.globalAlpha = 1
+      if (value < 1) ctx.drawImage(frames[0].canvas, 0, 0, canvas.width, canvas.height)
+      if (value > 0) {
+        ctx.globalAlpha = value
+        ctx.drawImage(frames[1].canvas, 0, 0, canvas.width, canvas.height)
+      }
+    },
+    close() {
+      for (const f of frames) f.canvas.width = 0
+    },
+  }
+}

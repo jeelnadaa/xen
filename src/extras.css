@@ -1,0 +1,177 @@
+.marks,
+.studioHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  background: var(--wash);
+  border-radius: 12px;
+  margin: 9px 0;
+}
+.marks b,
+.studioHead svg {
+  color: var(--accent);
+}
+.marks span {
+  font-size: 12px;
+  flex: 1;
+}
+.marks small {
+  color: #eee;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sync .scroll {
+  margin-top: 10px;
+  max-height: 120px;
+}
+.pop:has(.sync) {
+  width: min(390px, 92vw);
+  padding: 8px 16px 12px;
+}
+.pop .sync > p {
+  font-size: 12px;
+  margin: 6px 0 9px;
+}
+.pop .sync .item {
+  min-height: 34px;
+  padding: 6px 9px;
+}
+.pop .sync > .primary:enabled {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: 0 4px 12px #1119;
+}
+.sync .marks {
+  padding: 8px 12px;
+}
+.pop:has(.equalizer) .setting {
+  padding: 9px 4px;
+}
+.manual {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.manual .row {
+  gap: 4px;
+  font-size: 12px;
+}
+.manual .icon {
+  width: 25px;
+}
+.manual input[type='number'] {
+  width: 73px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 5px;
+}
+.manual small {
+  font-size: 11px;
+}
+.keyEditor {
+  padding-top: 14px;
+}
+.keyEditor .binding {
+  background: var(--wash);
+  font-size: 12px;
+  min-width: 74px;
+  padding: 7px 9px;
+  color: var(--accent);
+}
+.keyEditor .row {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+  gap: 3px;
+}
+.keyEditor [role='status'] {
+  color: var(--accent);
+  position: sticky;
+  top: 0;
+  background: #1c1c20;
+  z-index: 1;
+}
+.keyEditor [role='status']:not(:empty) {
+  padding: 10px 0;
+}
+.keyEditor .soft {
+  margin: 14px 0;
+}
+.bookmark {
+  margin: 9px 0;
+}
+.bookmark button:first-child {
+  font-size: 12px;
+  color: var(--accent);
+}
+.equalizer {
+  min-width: 0;
+  border: 0;
+  padding: 14px 0;
+  margin: 0;
+}
+.equalizer[disabled] {
+  opacity: 0.45;
+}
+.eq {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  margin-top: 15px;
+}
+.eq label {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.eq small {
+  font-size: 10px;
+}
+.pop .eq input[type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 110px;
+  width: 16px;
+  cursor: pointer;
+}
+.recording {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe1de;
+  background: #551816;
+  padding: 10px 12px;
+  z-index: 3;
+}
+.recording svg {
+  color: #ff6f65;
+}
+.studioHead small {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 11px;
+}
+.studio .studioHead h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.studio .setting {
+  padding: 12px 0;
+}
+.studio .setting small {
+  overflow-wrap: anywhere;
+}
+.studio video {
+  width: 100%;
+  max-height: 170px;
+}
+.studio .select {
+  max-width: 60%;
+}
+@media (max-width: 600px) {
+  .keyEditor .row {
+    flex-wrap: wrap;
+  }
+  .studio .setting {
+    flex-wrap: wrap;
+  }
+}
