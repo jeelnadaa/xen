@@ -1,37 +1,62 @@
 import { useSyncExternalStore } from 'react'
 import { hashes } from './model-hashes'
-import { desktop } from './desktop'
+import { api, desktop } from './desktop'
 import { read, save } from './data'
 type Id = keyof typeof hashes
+type Network = 'rife' | 'realesrgan'
+export const RIFE = 'RIFE 4.6'
+export const REAL = 'Real-ESRGAN'
+const networks = { rife: RIFE, realesrgan: REAL }
+function neural(id: Id | Network): id is Network {
+  return Object.hasOwn(networks, id)
+}
 export type Kind = 'Frame model' | 'Scale preset'
-export const catalog: { id: Id; name: string; kind: Kind; summary: string }[] = [
-  {
-    id: 'cinema',
-    name: 'Cinema',
-    kind: 'Frame model',
-    summary: 'Smooth transitions with less blending on strong changes.',
-  },
-  {
-    id: 'action',
-    name: 'Action',
-    kind: 'Frame model',
-    summary: 'Favor sharper transitions for fast cuts and sports.',
-  },
-  {
-    id: 'detail',
-    name: 'Detail',
-    kind: 'Scale preset',
-    summary: 'Recover local contrast in soft footage.',
-  },
-  {
-    id: 'lines',
-    name: 'Lines',
-    kind: 'Scale preset',
-    summary: 'Sharpen drawn edges while suppressing small variations.',
-  },
-]
+export const catalog: { id: Id | Network; name: string; kind: Kind; summary: string; size?: string }[] =
+  [
+    {
+      id: 'cinema',
+      name: 'Cinema',
+      kind: 'Frame model',
+      summary: 'Smooth transitions with less blending on strong changes.',
+    },
+    {
+      id: 'action',
+      name: 'Action',
+      kind: 'Frame model',
+      summary: 'Favor sharper transitions for fast cuts and sports.',
+    },
+    {
+      id: 'detail',
+      name: 'Detail',
+      kind: 'Scale preset',
+      summary: 'Recover local contrast in soft footage.',
+    },
+    {
+      id: 'lines',
+      name: 'Lines',
+      kind: 'Scale preset',
+      summary: 'Sharpen drawn edges while suppressing small variations.',
+    },
+  ]
+if (desktop)
+  catalog.unshift(
+    {
+      id: 'rife',
+      name: RIFE,
+      kind: 'Frame model',
+      size: '10.6 MB',
+      summary: 'Predict a new midpoint using motion and occlusion between frames.',
+    },
+    {
+      id: 'realesrgan',
+      name: REAL,
+      kind: 'Scale preset',
+      size: '1.25 MB',
+      summary: 'AnimeVideo-v3 · 2× neural upscaling for animation and line art.',
+    },
+  )
 type Model = (typeof catalog)[number]
-type Library = Record<string, Uint8Array>
+type Library = Record<string, Uint8Array | true>
 let installed: Library = {}
 const listeners = new Set<() => void>()
 const subscribe = (cb: () => void) => {
@@ -53,6 +78,7 @@ async function verify(id: Id, data: Uint8Array<ArrayBuffer>) {
     throw Error('Model integrity check failed.')
 }
 for (const { id, name } of catalog) {
+  if (neural(id)) continue
   const cached = read(key(id), '')
   if (cached) {
     try {
@@ -65,7 +91,20 @@ for (const { id, name } of catalog) {
     }
   }
 }
+if (desktop)
+  api<Network[]>('neural_installed')
+    .then((ids) => {
+      const next = { ...installed }
+      for (const id of ids) next[networks[id]] = true
+      publish(next)
+    })
+    .catch((e) => console.warn('Could not check neural models', e))
 export async function downloadModel({ id, name }: Model) {
+  if (neural(id)) {
+    await api('neural_install', { id })
+    publish({ ...installed, [name]: true })
+    return
+  }
   const file = id + '-' + hashes[id].slice(0, 12) + '.bin'
   const origin =
     !desktop && location.pathname.startsWith('/demo/')
@@ -79,10 +118,11 @@ export async function downloadModel({ id, name }: Model) {
     throw Error('Storage full. Free space and retry.')
   publish({ ...installed, [name]: data })
 }
-export function uninstall({ id, name }: Model) {
+export async function uninstall({ id, name }: Model) {
+  if (neural(id)) await api('neural_remove', { id })
+  else localStorage.removeItem('xen.' + key(id))
   const next = { ...installed }
   delete next[name]
-  localStorage.removeItem('xen.' + key(id))
   publish(next)
 }
 
@@ -104,7 +144,8 @@ export function recommendation() {
   gl?.getExtension('WEBGL_lose_context')?.loseContext()
   return (profile = {
     description: (device?.name || 'Canvas 2D') + ' · ' + (cores || 'Unknown') + ' logical processors',
-    frame: fast ? 'Cinema' : cores >= 8 ? 'Smoothstep' : 'Blend',
-    scale: fast ? 'Detail' : gl && cores >= 8 ? 'Sharp' : 'Bilinear',
+    frame: desktop && fast && cores >= 8 ? RIFE : fast ? 'Cinema' : cores >= 8 ? 'Smoothstep' : 'Blend',
+    scale:
+      desktop && fast && cores >= 8 ? REAL : fast ? 'Detail' : gl && cores >= 8 ? 'Sharp' : 'Bilinear',
   })
 }

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090909" />
     <meta
       name="description"
-      content="Xen is a free desktop video player with live upscaling, frame blending, precise subtitle sync and encrypted watch parties for Windows, macOS and Linux."
+      content="Xen is a free desktop video player with live upscaling, RIFE frame generation, precise subtitle sync and encrypted watch parties for Windows, macOS and Linux."
     />
     <meta property="og:title" content="Xen — Cinema, unbound." />
     <meta
@@ -276,8 +276,9 @@
           <details>
             <summary>Do I need a dedicated graphics card?</summary>
             <p>
-              No. Xen first tries GPU acceleration, then falls back to software when needed. High
-              resolutions and frame blending can be more demanding on slower hardware.
+              No. The desktop app tries Vulkan first and falls back to your CPU. In Settings → Models,
+              download RIFE for smoother motion or Real-ESRGAN for 2× upscaling. Slower hardware may
+              process fewer frames. The browser preview uses lighter presets.
             </p>
           </details>
           <details>

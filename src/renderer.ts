@@ -3,9 +3,14 @@ import { cpuModels } from './cpu-models'
 // Two source frames are kept at decode resolution. Only the output surface is upscaled.
 export type Source = HTMLVideoElement | HTMLCanvasElement
 export type FrameSize = { width: number; height: number }
+export type Prediction = {
+  image: ImageData
+  input?: ImageData
+  motion?: { hi: ImageData; lo: ImageData; mask: Uint8Array<ArrayBuffer> }
+}
 export interface Renderer {
   path: string
-  upload: (source: Source) => void
+  upload: (source: Source, prediction?: Prediction) => void
   draw: (mix: number, strength: number) => void
   close: () => void
 }
@@ -45,6 +50,12 @@ uniform bool spatial;
 uniform bool temporal;
 uniform highp sampler2D scales;
 uniform highp sampler2D phases;
+uniform sampler2D enhanced;
+uniform sampler2D reduced;
+uniform highp sampler2D flowHigh;
+uniform highp sampler2D flowLow;
+uniform highp sampler2D occlusion;
+uniform int detail;
 float predict(sampler2D weights,vec2 features){
  return texelFetch(weights,ivec2(clamp(features,0.,1.)*127.+.5),0).r;
 }
@@ -91,6 +102,16 @@ void main(){
   vec3 a=sampleFrame(previousFrame), b=sampleFrame(currentFrame);
   float t=temporal?predict(phases,vec2(blend,abs(luma(a)-luma(b)))):blend;
   rgb=mix(a,b,t);
+ }
+ if(detail!=0 && blend>=1.){
+   vec3 sr=texture(enhanced,uv).rgb;
+   // Keep the source's fine texture when inference had to run at reduced size.
+   if(detail==3){
+     vec2 grid=vec2(textureSize(flowHigh,0));
+     vec4 offsets=(texture(flowHigh,uv)*65280.+texture(flowLow,uv)*255.-32768.)/(64.*grid.xyxy);
+     vec3 warped=mix(texture(currentFrame,uv+offsets.zw).rgb,texture(previousFrame,uv+offsets.xy).rgb,texture(occlusion,uv).r);
+     rgb=mix(warped,sr,.15);
+   }else rgb=detail==1?sr:clamp(rgb+sr-texture(reduced,uv).rgb,0.,1.);
  }
  color=vec4(rgb,1.);
 }`
@@ -164,11 +185,55 @@ export function shaderRenderer(
   }
   bindModel(temporal, 2, 'temporal', 'phases')
   bindModel(spatial, 3, 'spatial', 'scales')
+  const detail = uniform('detail')
+  function uploadPrediction(
+    unit: number,
+    location: string,
+    data: ImageData,
+    mask?: Uint8Array<ArrayBuffer>,
+  ) {
+    if (!gl) return
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    let texture = extras[unit]
+    if (!texture) {
+      texture = gl.createTexture()!
+      extras[unit] = texture
+      textures.push(texture)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      gl.uniform1i(uniform(location), unit)
+    }
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      mask ? gl.R8 : gl.RGBA,
+      data.width,
+      data.height,
+      0,
+      mask ? gl.RED : gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      mask || data.data,
+    )
+  }
+  const extras: Record<number, WebGLTexture> = {}
   if (gl.getError() !== gl.NO_ERROR) throw Error('Failed to allocate frame textures')
   let index = 0
   return {
     path: (device.software ? 'CPU' : device.unknown ? 'Device unknown' : 'GPU') + ' · WebGL 2',
-    upload(source) {
+    upload(source, prediction) {
+      gl.uniform1i(detail, prediction ? (prediction.motion ? 3 : prediction.input ? 2 : 1) : 0)
+      if (prediction) {
+        uploadPrediction(4, 'enhanced', prediction.image)
+        if (prediction.motion) {
+          const { hi, lo, mask } = prediction.motion
+          uploadPrediction(6, 'flowHigh', hi)
+          uploadPrediction(7, 'flowLow', lo)
+          uploadPrediction(8, 'occlusion', hi, mask)
+        }
+        if (prediction.input) uploadPrediction(5, 'reduced', prediction.input)
+      }
       index = 1 - index
       gl.activeTexture(gl.TEXTURE0 + index)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source)
@@ -198,6 +263,7 @@ export function canvasRenderer(
 ): Renderer {
   if (temporal || spatial) return cpuModels(canvas, input, preset, temporal, spatial)
   const ctx = canvas.getContext('2d', { alpha: false })!
+  let current: HTMLCanvasElement | undefined
   const frames = [0, 1].map(() => {
     const frame = document.createElement('canvas')
     Object.assign(frame, input)
@@ -207,16 +273,24 @@ export function canvasRenderer(
   ctx.imageSmoothingQuality = preset === 'Bilinear' ? 'low' : 'high'
   return {
     path: 'CPU fallback · Canvas 2D',
-    upload(source) {
+    upload(source, prediction) {
       frames.reverse()
       frames[1].drawImage(source, 0, 0, input.width, input.height)
+      if (prediction) {
+        const src = document.createElement('canvas')
+        src.width = prediction.image.width
+        src.height = prediction.image.height
+        src.getContext('2d')!.putImageData(prediction.image, 0, 0)
+        frames[1].drawImage(src, 0, 0, input.width, input.height)
+        current = src
+      } else current = undefined
     },
     draw(value) {
       ctx.globalAlpha = 1
       if (value < 1) ctx.drawImage(frames[0].canvas, 0, 0, canvas.width, canvas.height)
       if (value > 0) {
         ctx.globalAlpha = value
-        ctx.drawImage(frames[1].canvas, 0, 0, canvas.width, canvas.height)
+        ctx.drawImage(current || frames[1].canvas, 0, 0, canvas.width, canvas.height)
       }
     },
     close() {

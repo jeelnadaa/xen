@@ -22,6 +22,7 @@ if "windows" in target:
     copy("nsis/*.exe", "windows-x64-setup.exe")
     with zipfile.ZipFile(out/(prefix+"windows-x64.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         z.write(root/"xen.exe", "Xen.exe")
+        z.write(root/"xen-infer.exe", "xen-infer.exe")
         for f in Path("src-tauri/resources").iterdir():
             z.write(f, "resources/"+f.name)
 elif "apple" in target:

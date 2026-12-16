@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { canvasRenderer, shaderRenderer, outputSize, type Renderer, type Source } from './renderer'
 import { sceneUrl } from './data'
-import { useModels } from './models'
+import { useModels, REAL, RIFE } from './models'
+import { neuralStream } from './neural'
 
 export const processingDefaults = {
+  'AI input': 'Adaptive',
+  'CPU only': false,
   'Frame generation': false,
   'Frame model': 'Blend',
   'Frame mode': 'Adaptive',
@@ -25,6 +28,7 @@ const blank = {
   source: 0,
   output: 0,
   generated: 0,
+  enhanced: 0,
 }
 export type Metrics = typeof blank
 
@@ -72,8 +76,16 @@ export function useProcessing(
   const [metrics, report] = useState(blank)
   const enabled = !bypass && (prefs.Upscaling || prefs['Frame generation'])
   const models = useModels()
-  const temporal = prefs['Frame generation'] ? models[prefs['Frame model']] : undefined
-  const spatial = prefs.Upscaling ? models[prefs['Scale preset']] : undefined
+  const frameModel = prefs['Frame generation'] ? models[prefs['Frame model']] : undefined
+  const scaleModel = prefs.Upscaling ? models[prefs['Scale preset']] : undefined
+  const temporal = frameModel instanceof Uint8Array ? frameModel : undefined
+  const spatial = scaleModel instanceof Uint8Array ? scaleModel : undefined
+  const wantsAI =
+    (prefs['Frame generation'] && prefs['Frame model'] === RIFE) ||
+    (prefs.Upscaling && prefs['Scale preset'] === REAL)
+  const readyAI =
+    (!prefs['Frame generation'] || prefs['Frame model'] !== RIFE || frameModel === true) &&
+    (!prefs.Upscaling || prefs['Scale preset'] !== REAL || scaleModel === true)
   const moving = useRef(playing)
   const strength = useRef(prefs.Sharpness)
   const runner = useRef<(() => void) | undefined>(undefined)
@@ -92,6 +104,7 @@ export function useProcessing(
     const target = parseInt(prefs['Target rate']) || Infinity
     const factor = parseInt(prefs.Multiplier)
     let renderer: Renderer | undefined, canvas: HTMLCanvasElement
+    let neural: ReturnType<typeof neuralStream> | undefined
     let info = { ...blank },
       fallback = false,
       closed = false
@@ -112,8 +125,11 @@ export function useProcessing(
     let measuredAt = performance.now(),
       inputCount = 0,
       drawCount = 0,
+      enhanced = 0,
       generated = 0
     function release() {
+      neural?.close()
+      neural = undefined
       if (!renderer) return
       canvas.removeEventListener('webglcontextlost', lost)
       renderer.close()
@@ -164,6 +180,33 @@ export function useProcessing(
         path: renderer.path,
         note,
       }
+      if (wantsAI) {
+        if (!readyAI)
+          info.note = 'Using standard processing. Download the selected network in Settings → Models.'
+        else if (v?.currentSrc.startsWith('http') && !v.crossOrigin)
+          info.note = 'This stream blocks pixel access. Using standard playback.'
+        else {
+          info.path = 'Starting AI…'
+          info.note = 'Playing source frames while the networks load.'
+          neural = neuralStream(size, renderer, prefs, {
+            device(path, note) {
+              const changed = path !== info.path
+              info = { ...info, path, note }
+              if (!moving.current || changed) report(info)
+            },
+            presented(mid, upscaled) {
+              if (upscaled) enhanced++
+              canvas.style.visibility = 'visible'
+              drawCount++
+              if (mid) generated++
+            },
+            failure(reason) {
+              info = { ...info, path: 'Source', note: 'Neural processing stopped. ' + reason }
+              report(info)
+            },
+          })
+        }
+      }
       report(info)
       el!.replaceChildren(canvas)
       lastPTS = -1
@@ -185,6 +228,12 @@ export function useProcessing(
       try {
         if (!renderer || width !== info.width || height !== info.height) prepare(width, height)
         const gap = ((pts - lastPTS) * 1000) / speed
+        if (neural) {
+          neural.push(frame, lastPTS < 0 ? 0 : gap, moving.current)
+          lastPTS = pts
+          inputCount++
+          return
+        }
         interpolate = blend && lastPTS >= 0 && gap >= 4 && gap <= 105 && moving.current
         if (interpolate) {
           interval = gap
@@ -206,6 +255,7 @@ export function useProcessing(
       }
     }
     function reset() {
+      neural?.reset()
       remainder = 0
       lastPTS = -1
       lastScene = -1
@@ -216,6 +266,7 @@ export function useProcessing(
       schedule()
     }
     function seeking() {
+      neural?.reset()
       lastPTS = -1
       pending = false
       interpolate = false
@@ -256,7 +307,7 @@ export function useProcessing(
           capture(v, v.currentTime)
         }
       }
-      if (renderer && (!v || !v.seeking)) {
+      if (!neural && renderer && (!v || !v.seeking)) {
         let fraction = -1
         if (pending) {
           pending = false
@@ -302,10 +353,11 @@ export function useProcessing(
           source: Math.round(inputCount / seconds),
           output: Math.round(drawCount / seconds),
           generated: Math.round(generated / seconds),
+          enhanced: Math.round(enhanced / seconds),
         }
         report(info)
         measuredAt = now
-        drawCount = generated = inputCount = 0
+        enhanced = drawCount = generated = inputCount = 0
       }
       if (moving.current && ((v && (!hasCallback || interpolate)) || (drawScene && !still))) schedule()
     }
@@ -348,7 +400,7 @@ export function useProcessing(
     }
     runner.current = run
     refresh.current = () => {
-      if (renderer && !moving.current) {
+      if (!neural && renderer && !moving.current) {
         pending = true
         interpolate = false
         schedule()
@@ -380,6 +432,10 @@ export function useProcessing(
     prefs['Output size'],
     prefs['Frame generation'],
     prefs['Frame model'],
+    prefs['AI input'],
+    prefs['CPU only'],
+    readyAI,
+    wantsAI,
     temporal,
     spatial,
     prefs['Frame mode'],

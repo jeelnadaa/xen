@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { desktop } from './desktop'
+import { Toggle } from './ui'
 import { catalog, downloadModel, uninstall, useModels, recommendation } from './models'
 import type { Options } from './enhance'
 export function ModelsPanel({ prefs, set }: Options) {
@@ -16,9 +18,24 @@ export function ModelsPanel({ prefs, set }: Options) {
         </strong>
       </p>
       <p>
-        Xen tries WebGL first. Check Enhance during playback for the active renderer. These small models
-        use learned lookup tables for frame blending and detail recovery.
+        {desktop
+          ? 'RIFE and Real-ESRGAN run locally on Vulkan, with CPU fallback. The smaller models use lookup tables.'
+          : 'Try the lightweight models here. Install Xen for RIFE and Real-ESRGAN.'}{' '}
+        Open Enhance during playback to see the active device.
       </p>
+      {desktop && (
+        <div className="row setting">
+          <span>
+            CPU only
+            <small>Use if your graphics driver is unstable. Neural processing may be slower.</small>
+          </span>
+          <Toggle
+            label="CPU only"
+            on={prefs['CPU only']}
+            change={(v) => set({ ...prefs, 'CPU only': v })}
+          />
+        </div>
+      )}
       {(['Frame model', 'Scale preset'] as const).map((kind) => (
         <section key={kind}>
           <h3>{kind === 'Frame model' ? 'Frame generation' : 'Upscaling'}</h3>
@@ -34,7 +51,9 @@ export function ModelsPanel({ prefs, set }: Options) {
                     {name === (kind === 'Frame model' ? hardware.frame : hardware.scale) && (
                       <strong> · Suggested</strong>
                     )}
-                    <small>{summary} · 16 KB</small>
+                    <small>
+                      {summary} · {model.size || '16 KB'}
+                    </small>
                   </span>
                   {installed[name] ? (
                     <>
@@ -55,10 +74,19 @@ export function ModelsPanel({ prefs, set }: Options) {
                       <button
                         className="link"
                         aria-label={'Remove ' + name}
-                        onClick={() => {
+                        disabled={!!busy}
+                        onClick={async () => {
+                          report('')
+                          setBusy(name)
                           if (active)
                             set({ ...prefs, [kind]: kind === 'Frame model' ? 'Blend' : 'Bilinear' })
-                          uninstall(model)
+                          try {
+                            await uninstall(model)
+                          } catch (e) {
+                            report(name + ' · ' + String(e))
+                          } finally {
+                            setBusy('')
+                          }
                         }}
                       >
                         Remove

@@ -36,7 +36,7 @@ export default {
     try {
       version = await currentVersion()
     } catch {
-      return Response.json({ version: '0.1.3' }, { headers: { 'Cache-Control': 'public, max-age=60' } })
+      return Response.json({ version: '0.1.4' }, { headers: { 'Cache-Control': 'public, max-age=60' } })
     }
     const response = Response.json({ version }, { headers: { 'Cache-Control': 'public, max-age=300' } })
     ctx.waitUntil(caches.default.put(url.toString(), response.clone()))

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod media;
+mod neural;
 mod party;
 use std::{
     collections::HashMap,
@@ -61,10 +62,18 @@ fn main() {
                 root,
             ))?;
             app.manage(core);
+            app.manage(neural::Engine::new(
+                app.path().app_data_dir()?.join("neural-v1"),
+            ));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             system_install,
+            neural::neural_installed,
+            neural::neural_install,
+            neural::neural_remove,
+            neural::neural_frame,
+            neural::neural_stop,
             media::pick,
             media::local,
             media::discover,

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Xen",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "identifier": "com.jeelnadaa.xen",
   "build": {
     "frontendDist": "../dist",
@@ -27,6 +27,7 @@
   },
   "bundle": {
     "active": true,
+    "externalBin": ["binaries/xen-infer"],
     "resources": [
       "resources/*"
     ],
@@ -56,6 +57,7 @@
       },
       "deb": {
         "depends": [
+          "libgomp1",
           "libwebkit2gtk-4.1-0",
           "libgtk-3-0",
           "gstreamer1.0-libav",

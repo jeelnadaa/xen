@@ -227,7 +227,8 @@ export function Preferences({
   const found = groups.filter(([name, , rows]) =>
     q
       ? match(name) ||
-        (name === 'Models' && match('download models gpu hardware')) ||
+        (name === 'Models' &&
+          match('download models gpu hardware cpu rife real-esrgan real esrgan ai')) ||
         rows.some(([s]) => match(s)) ||
         (name === 'Controls' &&
           (match('keyboard shortcuts keybinds') || Object.keys(bindings).some(match)))
@@ -333,7 +334,7 @@ export function Preferences({
               {name === 'Modules and plugins' &&
                 [
                   'Shader presets',
-                  'Optical flow and RIFE',
+                  'RIFE and Real-ESRGAN',
                   'Whisper transcription',
                   'Subtitle tools',
                   'Online search',
@@ -342,9 +343,12 @@ export function Preferences({
                   <div key={s} className="setting row">
                     <span>{s}</span>
                     <small>
-                      {desktop && ['Subtitle tools', 'Streaming resolver', 'Shader presets'].includes(s)
-                        ? 'Built in'
-                        : 'Unavailable'}
+                      {desktop && s === 'RIFE and Real-ESRGAN'
+                        ? 'See Models'
+                        : desktop &&
+                            ['Subtitle tools', 'Streaming resolver', 'Shader presets'].includes(s)
+                          ? 'Built in'
+                          : 'Unavailable'}
                     </small>
                   </div>
                 ))}

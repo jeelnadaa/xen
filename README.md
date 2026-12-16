@@ -53,4 +53,8 @@ Use Playlist to save a copy of Up next or build a named playlist from files, fol
 
 Use Settings → Models to download and remove small, SHA-256 verified models. Cinema and Action learn when to reduce adjacent-frame blending. Detail and Lines predict a local contrast correction for upscaling. The tables were trained on synthetic examples. Xen suggests options from WebGL support and logical processor count. Open Enhance (E) to change models while watching, see the active processing path and measured rates, or compare with the original (V). The display refresh rate limits generated frames. Browser streams that block pixel access use basic blending and browser scaling.
 
-[The specification](SPEC.md) covers more than the current release. Large conversion jobs require temporary disk space. Optical flow, large neural networks, HDR controls, casting, disc and tuner support, broadcast, and several other specialist presets remain future work.
+On desktop, install RIFE 4.6 for motion interpolation and Real-ESRGAN AnimeVideo-v3 for 2× upscaling in Settings → Models. Select either or both in Enhance. The native worker tries Vulkan first and retries on CPU if GPU inference fails. CPU only is also available in Settings. Inference runs locally. The browser preview only offers the lightweight presets.
+
+Adaptive processing can estimate motion at lower resolution and warp the original video in WebGL. When the upscaler runs below source resolution, Xen mixes the predicted detail back into the source. Watch the measured rates and processing dimensions in Enhance. Slower devices can skip enhancements to keep playback moving. See the [model sources and licenses](neural/README.md).
+
+[The specification](SPEC.md) covers more than the current release. Large conversion jobs require temporary disk space. HDR controls, casting, disc and tuner support, broadcast, and several other specialist presets remain future work.

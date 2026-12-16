@@ -77,6 +77,11 @@ jobs:
           key: xen-2-${{ matrix.target }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci
       - run: python scripts/tools.py
+      - name: Build neural inference worker
+        run: python scripts/neural.py
+      - name: Test pretrained networks on real pixels
+        if: matrix.target != 'aarch64-apple-darwin'
+        run: python scripts/test_neural.py
       - name: Set application version
         run: node scripts/version.mjs
       - name: Test Rust services
@@ -92,6 +97,7 @@ jobs:
           app="src-tauri/target/$XEN_TARGET/release/bundle/macos/Xen.app"
           bin=$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")
           lipo "$app/Contents/MacOS/$bin" -verify_arch "$arch"
+          lipo "$app/Contents/MacOS/xen-infer" -verify_arch "$arch"
           lipo "$app/Contents/Resources/resources/ffmpeg" -verify_arch "$arch"
           lipo "$app/Contents/Resources/resources/yt-dlp" -verify_arch "$arch"
       - name: Collect installers

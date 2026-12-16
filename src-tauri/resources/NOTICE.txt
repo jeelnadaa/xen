@@ -8,3 +8,12 @@ https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0/binaries
 https://ffmpeg.org/download.html
 These programs are separate from the Xen application. See the accompanying GPL license.
 Use the included ffmpeg -version and -buildconf for the exact version and build options.
+
+The xen-infer worker includes ncnn (ncnn-LICENSE.txt) and RIFE warp code
+(RIFE-LICENSE.txt). Optional RIFE and Real-ESRGAN downloads use the respective
+RIFE-LICENSE.txt and Real-ESRGAN-LICENSE.txt terms.
+https://github.com/Tencent/ncnn
+https://github.com/nihui/rife-ncnn-vulkan
+https://github.com/xinntao/Real-ESRGAN
+The macOS build includes MoltenVK (MoltenVK-LICENSE.txt).
+The Windows build includes Microsoft Visual C++ runtime components.

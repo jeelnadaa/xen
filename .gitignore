@@ -13,4 +13,5 @@ src-tauri/icons/ios/
 release-assets/
 *.log
 .wrangler/
+src-tauri/binaries/
 website/public/demo/

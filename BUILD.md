@@ -22,8 +22,11 @@ Run at the repository root. The tool preparation script downloads the native med
 ```sh
 npm ci
 python scripts/tools.py
+python scripts/neural.py
 npm run desktop
 ```
+
+The native worker needs CMake 3.20 or newer and a C++17 compiler. On Windows install the Visual Studio C++ workload with the x64 redistributables. Run `python scripts/neural.py` before desktop builds and Rust tests. It downloads pinned ncnn SDKs and builds the Tauri sidecar for the selected target. See [neural inference](neural/README.md) for model provenance.
 
 Use `python3` if that is your Python 3 executable. Build the portable Windows layout and Linux and Mac assets with the [release workflow](.github/workflows/release.yml). Local bundles go in `src-tauri/target/release/bundle`. To specify a single format, append `-- --bundles nsis`, `-- --bundles app,dmg` or `-- --bundles deb,rpm,appimage` to the desktop command.
 
@@ -32,12 +35,13 @@ For development, use `npm run tauri -- dev`. For a local executable with the com
 ## Tests
 
 ```sh
+python scripts/test_neural.py
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 npm run build
 npm test
 ```
 
-Chrome and an FFmpeg command on PATH are required for the playback suite. Rust tests exercise local range handling and two clients over pinned TLS, including restricted controls and sync-only access checks. Browser tests generate media and check interaction, captions, frames and scaling in WebGL and Canvas.
+Add `--gpu` to the Python test on Vulkan hardware to compare both devices. The test runs both networks on generated pixels, checks midpoint motion and the 2× result, and compares GPU and CPU output. Chrome and an FFmpeg command on PATH are required for the playback suite. Rust tests exercise local range handling and two clients over pinned TLS, including restricted controls and sync-only access checks. Browser tests generate media and check interaction, captions, frames and scaling in WebGL and Canvas.
 
 On Windows, after the above commands, build the debug executable and run `node scripts/windows-test.mjs`. This launches disposable WebView2 profiles for the test app, opens native windows, switches fullscreen, serves test media on loopback and tests watching together. The updater result is reported separately. Pass a path to an extracted Xen.exe to test the packaged build.
 

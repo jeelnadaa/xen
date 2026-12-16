@@ -24,7 +24,14 @@ export function cpuModels(
     curr = result.data
   return {
     path: 'CPU · Canvas 2D',
-    upload(source) {
+    upload(source, prediction) {
+      if (prediction) {
+        const ai = document.createElement('canvas')
+        ai.width = prediction.image.width
+        ai.height = prediction.image.height
+        ai.getContext('2d')!.putImageData(prediction.image, 0, 0)
+        source = ai
+      }
       input.drawImage(source, 0, 0, width, height)
       prev = curr
       curr = input.getImageData(0, 0, width, height).data

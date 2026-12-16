@@ -947,7 +947,7 @@ export function Player({
                 : metrics.note || 'Original'}
               <br />
               {metrics.path && prefs['Frame generation']
-                ? metrics.generated + ' blended frames/s'
+                ? metrics.generated + ' generated frames/s'
                 : 'Frame generation off'}
               <br />
               Buffered {Math.round(buffer * 100)}%

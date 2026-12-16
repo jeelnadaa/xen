@@ -13,6 +13,7 @@ const licenses = packages
   .map((p) => p + '\n' + readFileSync('node_modules/' + p + '/LICENSE', 'utf8'))
   .join('\n\n')
 export default defineConfig(({ mode }) => ({
+  server: { watch: { ignored: ['**/test-output/**', '**/src-tauri/target/**'] } },
   plugins: [
     mode !== 'desktop' && viteSingleFile(),
     {
