@@ -23,17 +23,35 @@ function surface(width: number, height: number) {
   return Object.assign(document.createElement('canvas'), { width, height })
 }
 const sizes = [64, 96, 128, 160, 224, 320, 448, 640, 960, 1280]
+// Use the worker's pixel limit. Only RIFE needs 32-pixel alignment.
+function inferenceSize({ width, height }: FrameSize, edge: number, flow: boolean) {
+  const limit = 1280 * 736
+  const ratio = Math.min(1, edge / Math.max(width, height), Math.sqrt(limit / (width * height)))
+  const step = flow ? 32 : 1
+  const dimension = (n: number) => step * Math.max(1, Math.round((n * ratio) / step))
+  let w = dimension(width)
+  let h = dimension(height)
+  // Rounding can exceed the area limit, particularly for square and portrait video.
+  if (w * h > limit) {
+    if (w >= h) w = step * Math.floor(limit / h / step)
+    else h = step * Math.floor(limit / w / step)
+  }
+  return { w, h }
+}
 export function neuralStream(size: FrameSize, renderer: Renderer, prefs: Processing, hooks: Hooks) {
   const flow = prefs['Frame generation'] && prefs['Frame model'] === RIFE
   const scale = prefs.Upscaling && prefs['Scale preset'] === REAL
   const maxEdge = Math.max(size.width, size.height)
   const adaptive = prefs['AI input'] === 'Adaptive'
   const motion =
-    flow && renderer.path.includes('WebGL') && maxEdge > (adaptive ? 448 : parseInt(prefs['AI input']))
+    flow &&
+    renderer.path.includes('WebGL') &&
+    maxEdge > (adaptive ? sizes[0] : parseInt(prefs['AI input']))
   const mode = (flow ? 1 : 0) + (scale ? 2 : 0) + (prefs['CPU only'] ? 4 : 0) + (motion ? 8 : 0)
   let usingCPU = prefs['CPU only']
   let level = usingCPU ? 1 : scale ? (flow ? 4 : 5) : 6
   let fast = 0,
+    slow = 0,
     completed = 0,
     missed = 0
   const input = surface(1, 1).getContext('2d', { alpha: false, willReadFrequently: true })!
@@ -78,12 +96,8 @@ export function neuralStream(size: FrameSize, renderer: Renderer, prefs: Process
     try {
       const started = performance.now()
       const edge = adaptive ? sizes[level] : parseInt(prefs['AI input'])
-      const s = Math.min(1, edge / maxEdge, Math.sqrt(880000 / (size.width * size.height)))
-      const dimension = (n: number) =>
-        flow ? 32 * Math.max(1, Math.round((n * s) / 32)) : Math.max(1, Math.round(n * s))
-      const w = dimension(size.width),
-        h = dimension(size.height),
-        bytes = w * h * 4
+      const { w, h } = inferenceSize(size, edge, flow)
+      const bytes = w * h * 4
       const packet = new Uint8Array(9 + bytes * (flow ? 2 : 1))
       const header = new DataView(packet.buffer)
       header.setUint32(0, w, true)
@@ -125,19 +139,22 @@ export function neuralStream(size: FrameSize, renderer: Renderer, prefs: Process
       if (late) missed++
       if (adaptive && item.moving && completed) {
         // Ignore shader compilation and use hysteresis before increasing resolution.
-        if ((late || elapsed > item.interval * 0.85) && level > 0) {
+        // A single scheduling hiccup shouldn't permanently reduce picture quality.
+        slow = late || elapsed > item.interval ? slow + 1 : Math.max(0, slow - 1)
+        if ((slow >= 3 || elapsed > item.interval * 2) && level > 0) {
           level--
-          fast = 0
+          slow = fast = 0
         } else if (
-          elapsed < item.interval * 0.43 &&
+          !late &&
+          elapsed < item.interval * 0.62 &&
           sizes[level] < maxEdge &&
           level < sizes.length - 1
         ) {
-          if (++fast >= 40) {
+          if (++fast >= 24) {
             level++
             fast = 0
           }
-        } else fast = 0
+        } else fast = Math.max(0, fast - 1)
       }
       completed++
       hooks.device(
