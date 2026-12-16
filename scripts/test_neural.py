@@ -10,6 +10,8 @@ root = Path(__file__).resolve().parent.parent
 target = os.environ.get('XEN_TARGET') or subprocess.check_output(
     ['rustc','-vV'],text=True).split('host: ')[1].splitlines()[0]
 exe = root/'src-tauri/binaries'/('xen-infer-'+target+('.exe' if sys.platform=='win32' else ''))
+if os.environ.get('XEN_TEST_WORKER'):
+    exe = Path(os.environ['XEN_TEST_WORKER']).resolve(strict=True)
 models = root / 'neural/weights'
 w,h=128,96
 

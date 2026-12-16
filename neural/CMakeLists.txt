@@ -8,7 +8,12 @@ if(APPLE)
   foreach(lib ncnn glslang openmp)
     target_link_libraries(xen-infer PRIVATE "${SDK}/${lib}.framework/Versions/A/${lib}")
   endforeach()
-  target_link_libraries(xen-infer PRIVATE "-framework Foundation")
+  # ncnn's Apple SDK references vkGetInstanceProcAddr directly. Resolve it
+  # from our signed MoltenVK dylib in the app, binaries/ or target/debug/.
+  target_link_libraries(xen-infer PRIVATE "-framework Foundation"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../src-tauri/resources/libMoltenVK.dylib")
+  set_target_properties(xen-infer PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE
+    INSTALL_RPATH "@loader_path/../Resources/resources;@loader_path/../resources;@loader_path/../../resources")
 else()
   find_package(ncnn CONFIG REQUIRED)
   target_link_libraries(xen-infer PRIVATE ncnn)

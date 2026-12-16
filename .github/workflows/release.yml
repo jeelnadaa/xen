@@ -98,6 +98,10 @@ jobs:
           bin=$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")
           lipo "$app/Contents/MacOS/$bin" -verify_arch "$arch"
           lipo "$app/Contents/MacOS/xen-infer" -verify_arch "$arch"
+          lipo "$app/Contents/Resources/resources/libMoltenVK.dylib" -verify_arch "$arch"
+          if [[ "$arch" == x86_64 ]]; then
+            XEN_TEST_WORKER="$app/Contents/MacOS/xen-infer" python scripts/test_neural.py
+          fi
           lipo "$app/Contents/Resources/resources/ffmpeg" -verify_arch "$arch"
           lipo "$app/Contents/Resources/resources/yt-dlp" -verify_arch "$arch"
       - name: Collect installers
