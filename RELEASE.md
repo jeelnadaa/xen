@@ -2,6 +2,8 @@ Xen adds live RIFE 4.6 frame generation and Real-ESRGAN AnimeVideo-v3 2× upscal
 
 Inference runs locally on Vulkan first, with automatic CPU fallback and a CPU-only option. Enhance shows the active device, processing size and measured frame rates. Adaptive mode can reduce inference resolution or skip work to keep up with playback. Performance depends on your hardware and video.
 
+Update checks now allow a minute for slower GitHub connections. Checking manually during startup shows the progress of the existing request. A failed background check retries on the next hourly check while Xen is open.
+
 - Windows x64 users can install with the setup EXE. A ZIP is also available.
 - On macOS, use the arm64 DMG for Apple Silicon or the x64 DMG for Intel. Drag Xen into Applications.
 - Linux x64 users can install the DEB or RPM, or make the AppImage executable for in-app updates.

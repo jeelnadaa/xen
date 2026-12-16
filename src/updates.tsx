@@ -17,27 +17,40 @@ export function Updates({ idle, enabled }: { idle: boolean; enabled: boolean }) 
     getVersion().then(versionIs)
     api<boolean>('system_install').then(systemInstall)
     let checking = false
+    let manualRequested = false
+    let disposed = false
     async function find(manual = false) {
-      if (checking || (!manual && (!enabled || Date.now() - read('lastCheck', 0) < 86400000))) return
-      checking = true
+      if (!manual && (!enabled || Date.now() - read('lastCheck', 0) < 86400000)) return
       if (manual) {
+        manualRequested = true
         show(true)
         report('Checking GitHub Releases…')
       }
+      // Attach manual checks to an in-flight startup request.
+      if (checking) return
+      checking = true
       work(true)
       try {
-        if (!manual) save('lastCheck', Date.now())
-        const available = await check({ timeout: 15000 })
-        if (available && (manual || available.version !== read('skip', ''))) {
+        const available = await check({ timeout: 60000 })
+        if (disposed) {
+          await available?.close()
+          return
+        }
+        save('lastCheck', Date.now())
+        if (available && (manualRequested || available.version !== read('skip', ''))) {
           set(available)
           show(true)
           report('')
-        } else report('You’re up to date.')
+        } else {
+          await available?.close()
+          report('You’re up to date.')
+        }
       } catch {
-        report('Could not check for updates. Check your connection and try again.')
+        if (!disposed) report('Could not check for updates. Check your connection and try again.')
       } finally {
         checking = false
-        work(false)
+        manualRequested = false
+        if (!disposed) work(false)
       }
     }
     const manual = () => find(true)
@@ -45,6 +58,8 @@ export function Updates({ idle, enabled }: { idle: boolean; enabled: boolean }) 
     find()
     const timer = setInterval(() => find(), 3600000)
     return () => {
+      disposed = true
+      if (checking) work(false)
       clearInterval(timer)
       window.removeEventListener('xen-check', manual)
     }

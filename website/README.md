@@ -4,7 +4,7 @@ Use the repository root for the [Cloudflare Workers Builds integration](https://
 
 Run `npx wrangler dev` from the repository root. For the browser smoke suite, install Chrome and run `npm ci` and `node website/test.mjs` with Wrangler running. Set `SITE_URL` for another port. Run `npm run build` and restart Wrangler after changing the player.
 
-The Worker only exposes the files under `website/public` and a release lookup. It validates all seven installation packages on the latest public release before switching the links. A GitHub timeout falls back to the known complete 0.1.4 release. Model files are content-addressed. Keep old filenames available for installed clients.
+The Worker only exposes the files under `website/public` and a release lookup. It validates all seven installation packages on the latest public release before switching the links. A GitHub timeout falls back to the known complete 0.1.5 release. Model files are content-addressed. Keep old filenames available for installed clients.
 
 ## Artwork
 

@@ -130,6 +130,7 @@ try {
   assert(Math.abs((await time(host)) - (await time(guest))) < 0.35)
   assert(Math.abs((await time(host)) - before - 10) < 0.35)
   console.log('Passed native party stream, chat, pause and guest seek synchronization')
+  await host.bringToFront()
   await host.keyboard.press('e')
   for (const name of ['Frame generation', 'Upscaling']) await host.getByRole('switch', { name }).click()
   await btn(host, 'Close').click()
@@ -140,7 +141,7 @@ try {
   await media(host)
   console.log('Passed HTTP media playback')
   await btn(host, 'Back (Esc)').click()
-  await btn(host, 'Open URL').click()
+  await host.keyboard.press('Control+u')
   await host.getByLabel('Media URL').fill('http://127.0.0.1:' + http.address().port + '/stream.m3u8')
   await host.getByLabel('Media URL').press('Enter')
   await media(host)
@@ -157,8 +158,12 @@ try {
   const report = fallback.getByRole('dialog').getByRole('status')
   await fallback.waitForFunction(
     () => !document.querySelector('dialog [role=status]')?.innerText.includes('Checking'),
+    undefined,
+    { timeout: 75000 },
   )
-  console.log('Update check', await report.innerText())
+  const status = await report.innerText()
+  console.log('Update check', status)
+  assert(!status.includes('Could not check'), status)
 } finally {
   http.close()
   for (const p of processes) if (!p.killed) p.kill()

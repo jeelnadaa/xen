@@ -42,7 +42,7 @@ function setVersion(version) {
   for (const a of all('[data-file]')) a.href = base + a.dataset.file
   if (system === 'Windows') primary.href = base + 'windows-x64-setup.exe'
 }
-setVersion('0.1.4')
+setVersion('0.1.5')
 fetch('/release.json')
   .then((r) => r.json())
   .then(({ version }) => setVersion(version))
